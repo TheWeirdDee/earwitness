@@ -1,1 +1,6 @@
-{ "$schema": "https://openapi.vercel.sh/vercel.json", "framework": "nextjs", "fluid": true }
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "fluid": true,
+  "crons": [{ "path": "/api/cron/sweep", "schedule": "0 3 * * *" }]
+}
