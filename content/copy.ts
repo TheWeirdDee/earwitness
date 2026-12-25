@@ -452,7 +452,7 @@ export const docs = {
     { name: "FFmpeg, through ffmpeg-static", use: "Reads and converts audio", licence: "GPL 3.0", href: "https://ffmpeg.org" },
     { name: "Nigerian English speech data set, Google", use: "The evidence", licence: "CC BY-SA 4.0", href: "https://www.openslr.org/70/" },
     { name: "Interview of Blossom Ozurumba, Olaniyan Olushola", use: "Example recording", licence: "CC BY-SA 4.0", href: "https://commons.wikimedia.org/wiki/File:Interview_of_Blossom_Ozurumba.ogg" },
-    { name: "Obiora Ani interview, Voice of America", use: "Example recording", licence: "Public domain", href: "http://av.voanews.com/Videoroot/Archive/MediaAssets2/english/2012_01/mpuga-obiora-14jan2012.mp3" },
+    { name: "Obiora Ani interview, Voice of America", use: "Example recording", licence: "Public domain", href: "https://av.voanews.com/Videoroot/Archive/MediaAssets2/english/2012_01/mpuga-obiora-14jan2012.mp3" },
     { name: "Newsreader and IBM Plex Mono", use: "Typefaces", licence: "SIL OFL 1.1", href: "https://fonts.google.com/specimen/Newsreader" },
     { name: "Phosphor", use: "Icons", licence: "MIT", href: "https://phosphoricons.com" },
   ],

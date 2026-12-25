@@ -23,10 +23,10 @@ export function ExportScreen({ id }: { id: string }) {
       const found = await fetchState(id);
       return found.state === "ready" ? { at: "open", session: found.loaded.session } : { at: "stopped", detail: { error: "not_ready" } };
     };
-    open().catch((error: unknown): State => ({ at: "stopped", detail: error instanceof SessionError ? error.detail : { error: "failed" } }))
-      .then((next) => {
-        if (active) setState(next);
-      });
+    const show = (next: State) => {
+      if (active) setState(next);
+    };
+    open().then(show, (error: unknown) => show({ at: "stopped", detail: error instanceof SessionError ? error.detail : { error: "failed" } }));
     return () => {
       active = false;
     };

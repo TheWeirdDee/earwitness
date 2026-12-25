@@ -27,12 +27,12 @@ export function guard(span: Pick<Span, "a" | "b">, label: Span["label"]): Span["
 
 /** Tags disputes. Any failure leaves the rest untagged, and review works the same without tags. */
 export async function labelSpans(
-  spans: readonly Span[], agreed: readonly Word[], apiKey: string | undefined, options: { batches: number; pause?: number } = { batches: 3 },
+  spans: readonly Span[], agreed: readonly Word[], apiKey: string | undefined, { batches = 3, pause = 0 }: { batches?: number; pause?: number } = {},
 ): Promise<Span[]> {
   const disputes = disputesOf(spans, agreed), labels = new Map<string, Span["label"]>();
   try {
-    for (let i = 0; apiKey && i < options.batches && i * BATCH < disputes.length; i++) {
-      if (i > 0 && options.pause) await new Promise((r) => setTimeout(r, options.pause));
+    for (let i = 0; apiKey && i < batches && i * BATCH < disputes.length; i++) {
+      if (i > 0 && pause > 0) await new Promise((r) => setTimeout(r, pause));
       const sorted = await sortDisputes(disputes.slice(i * BATCH, (i + 1) * BATCH), apiKey);
       if (sorted.labels) for (const [id, label] of sorted.labels) labels.set(id, label);
     }

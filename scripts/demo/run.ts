@@ -1,11 +1,12 @@
-/** Sends a recording through a running Earwitness and saves the session: pnpm session <site> <file> <out folder> */
+/** Sends a recording through a running Earwitness and saves the session: pnpm session <live|local> <file> <out folder> */
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { upload } from "@vercel/blob/client";
 import { UPLOAD_TYPES, type SessionState } from "../../lib/api";
 
-const [site = "", file = "", out = ""] = process.argv.slice(2);
+const [where, file = "", out = ""] = process.argv.slice(2);
+const site = where === "live" ? "https://earwitness-three.vercel.app" : "http://localhost:3000";
 const began = performance.now();
 const took = () => `${((performance.now() - began) / 1000).toFixed(0)} s`;
 const id = randomBytes(16).toString("hex"), extension = path.extname(file).slice(1).toLowerCase();
@@ -19,8 +20,8 @@ async function steady<T>(step: () => Promise<T>): Promise<T> {
     try {
       return await step();
     } catch (error) {
-      console.log(`  ${error instanceof Error ? error.message : "failed"}, trying again`);
       if (attempt >= 5) throw error;
+      console.log("  no luck, trying again");
       await new Promise((r) => setTimeout(r, 10_000 * (attempt + 1)));
     }
   }

@@ -9,7 +9,7 @@ import ffmpeg from "ffmpeg-static";
 import { labelSpans } from "../../lib/session/label";
 import { PEAKS_PER_SECOND } from "../../lib/audio/constants";
 import { RECOGNISERS } from "../../lib/session/names";
-import type { Session, Word } from "../../lib/types";
+import type { Session } from "../../lib/types";
 
 const [from = "", to = "", first, last] = process.argv.slice(2);
 interface Saved { session: Session; peaks: string; timings?: Record<string, string> }
@@ -25,7 +25,7 @@ if (first !== undefined && last !== undefined) {
   const spans = session.spans.filter(inside);
   session = {
     ...session, durationSeconds: from0(hi), agreed: session.agreed.filter(inside).map(move),
-    spans: spans.map((s, i) => ({ ...move(s), id: `s${i + 1}`, a: s.a.map(move<Word>), b: s.b.map(move<Word>) })),
+    spans: spans.map((s, i) => ({ ...move(s), id: `s${i + 1}`, a: s.a.map((w) => move(w)), b: s.b.map((w) => move(w)) })),
     speech: session.speech.filter((s) => s.end > lo && s.start < hi).map((s) => move({ start: Math.max(lo, s.start), end: Math.min(hi, s.end) })),
   };
   peaks = peaks.subarray(Math.floor(lo * PEAKS_PER_SECOND), Math.ceil(hi * PEAKS_PER_SECOND));
