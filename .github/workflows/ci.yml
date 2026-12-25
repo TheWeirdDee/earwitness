@@ -22,6 +22,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+      # Uses the Chrome that comes with the runner.
+      - run: pnpm test:browser
 
   local:
     runs-on: ubuntu-latest

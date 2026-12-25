@@ -27,3 +27,7 @@ __pycache__/
 
 # files the local command writes
 *.earwitness.json
+
+# browser tests
+test-results/
+playwright-report/

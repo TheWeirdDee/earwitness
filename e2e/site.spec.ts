@@ -1,0 +1,166 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+
+/** These run the built site in a real browser with the public examples. No key, no upload and no private recording is involved. */
+
+const PAGES = ["/", "/docs", "/evidence", "/privacy", "/local", "/new", "/nowhere"];
+const reviewed = (page: Page) => page.getByText(/\d+ of \d+ reviewed/).first();
+const open = async (page: Page, demo: string) => {
+  await page.goto(`/s/${demo}`);
+  await page.locator("[data-span]").first().waitFor();
+};
+const onPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 700;
+
+test("no page scrolls sideways or logs an error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  for (const path of PAGES) {
+    await page.goto(path);
+    await expect(page.locator("h1")).toBeVisible();
+    for (const width of onPhone(page) ? [320, 390] : [768, 1366, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test("a choice made on the home page is the example's own", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByRole("group", { name: "One disagreement from a real interview" });
+  await box.getByRole("button", { name: /Keep "fuel"/ }).click();
+  await expect(box.getByText("40 more to check there")).toBeVisible();
+  await open(page, "demo-phone");
+  await expect(reviewed(page)).toHaveText(/^1 of 41 reviewed/);
+  await page.goto("/");
+  await box.getByRole("button", { name: "Undo" }).click();
+  await expect(box.getByText("They disagree")).toBeVisible();
+  await open(page, "demo-phone");
+  await expect(reviewed(page)).toHaveText(/^0 of 41 reviewed/);
+});
+
+test("the invented sentence is only removed when a person says so", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Nothing was said" }).click();
+  await expect(page.getByText("Removed by you")).toBeVisible();
+  await open(page, "demo-pause");
+  await expect(reviewed(page)).toHaveText(/^1 of 5 reviewed/);
+});
+
+test("nothing holds the scroll, and with less motion everything is simply there", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe("none");
+  const hidden = await page.locator("[data-rise]").evaluateAll((all) => all.filter((e) => getComputedStyle(e).opacity !== "1").length);
+  expect(hidden).toBe(0);
+  await page.goto("/#how");
+  const top = await page.locator("#how").evaluate((e) => e.getBoundingClientRect().top);
+  expect(top).toBeGreaterThan(40);
+  expect(top).toBeLessThan(140);
+});
+
+test("the menu on a phone opens, closes with Escape and gives the focus back", async ({ page }) => {
+  test.skip(!onPhone(page), "a laptop shows the links");
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Open the menu" });
+  await menu.click();
+  await expect(page.locator("#menu").getByRole("link", { name: "Evidence" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#menu")).toHaveCount(0);
+  await expect(menu).toBeFocused();
+});
+
+test("keys settle flags, typing doesn't trigger them, and it is all there after a reload", async ({ page }) => {
+  test.skip(onPhone(page), "a phone has no keys");
+  await open(page, "demo-phone");
+  await page.keyboard.press("2");
+  await expect(reviewed(page)).toHaveText(/^1 of 41/);
+  await page.keyboard.press("e");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("1 2 x z e");
+  await page.keyboard.press("Enter");
+  await expect(reviewed(page)).toHaveText(/^2 of 41/);
+  await page.keyboard.press("z");
+  await expect(reviewed(page)).toHaveText(/^1 of 41/);
+  await page.reload();
+  await page.locator("[data-span]").first().waitFor();
+  await expect(reviewed(page)).toHaveText(/^1 of 41/);
+});
+
+test("a link into the middle opens on its flag, clear of the header and the readings", async ({ page }) => {
+  await open(page, "demo-phone?at=205");
+  const word = page.locator('[data-span="s34"]').first();
+  await expect(word).toBeInViewport({ ratio: 1 });
+  const box = await word.boundingBox(), view = page.viewportSize();
+  expect(box?.y ?? 0).toBeGreaterThan(130);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan((view?.height ?? 0) - 60);
+});
+
+test("the readings open from the bottom of a phone, and a typed correction is kept", async ({ page }) => {
+  test.skip(!onPhone(page), "a laptop shows them beside the text");
+  await open(page, "demo-pause");
+  await page.getByRole("button", { name: "Show the readings" }).tap();
+  await page.getByRole("button", { name: /Type what you hear/ }).tap();
+  await page.getByRole("textbox", { name: "What you hear" }).fill("each phase");
+  await page.getByRole("button", { name: "Save" }).tap();
+  await expect(reviewed(page)).toHaveText(/^1 of 5/);
+});
+
+test("sound that played is counted, and sound that didn't is not", async ({ page }) => {
+  test.skip(onPhone(page), "the same code as on a laptop");
+  await open(page, "demo-pause");
+  const counted = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("earwitness:demo-pause") ?? "{}") as Record<string, { listenedSeconds: number }>).reduce((n, x) => n + x.listenedSeconds, 0));
+  expect(await counted()).toBe(0);
+  await page.keyboard.press("Space");
+  await expect.poll(counted, { timeout: 30_000 }).toBeGreaterThan(1);
+});
+
+test("an hour with 648 flags opens, and 40:00 is found", async ({ page }) => {
+  await open(page, "demo-long");
+  await expect(reviewed(page)).toHaveText(/^0 of 648/);
+  const find = page.getByRole("searchbox", { name: "Find a word or a time" }).or(page.getByRole("textbox", { name: "Find a word or a time" })).first();
+  await find.fill("40:00");
+  await find.press("Enter");
+  const found = page.locator("[data-found]").first();
+  await expect(found).toBeInViewport();
+  expect(Math.abs(Number(await found.getAttribute("data-t")) - 2400)).toBeLessThan(15);
+});
+
+test("the three files download with what they should hold", async ({ page }) => {
+  await open(page, "demo-pause");
+  await page.getByRole("link", { name: "Export" }).first().click();
+  const save = async (name: string) => {
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: `Download ${name}` }).click()]);
+    return readFile(await file.path());
+  };
+  const text = (await save("Plain text")).toString("utf8"), captions = (await save("Captions")).toString("utf8"), word = await save("Word");
+  expect(text).toContain("5 spans are unsettled");
+  expect(text).toContain("[unsettled: \"I'm going to call on the speaker.\" / no words]");
+  expect(captions).not.toContain("Method note");
+  const times = [...captions.matchAll(/(\d\d):(\d\d):(\d\d),(\d{3})/g)].map(([, h, m, s, ms]) => Number(h) * 3600 + Number(m) * 60 + Number(s) + Number(ms) / 1000);
+  expect(times).toEqual([...times].sort((a, b) => a - b));
+  expect(Math.max(...times)).toBeLessThanOrEqual(36);
+  expect(word.subarray(0, 2).toString()).toBe("PK");
+});
+
+test("local mode refuses a file that isn't its own", async ({ page }) => {
+  await page.goto("/local");
+  const [json, audio] = await page.locator("input[type=file]").all();
+  await json?.setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await audio?.setInputFiles("public/demo/pause/audio.m4a");
+  await page.getByRole("button", { name: "Open the session" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("wasn't made by the Earwitness local command");
+});
+
+test("nothing is sent before a file is chosen and permission is given", async ({ page }) => {
+  await page.goto("/new");
+  const sent: string[] = [];
+  page.on("request", (r) => r.method() !== "GET" && sent.push(r.url()));
+  await expect(page.getByRole("heading", { name: "Where it goes" })).toBeVisible();
+  await page.locator("input[type=file]").setInputFiles("public/demo/pause/audio.m4a");
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  await expect(start).toBeDisabled();
+  await page.getByRole("checkbox").check();
+  await expect(start).toBeEnabled();
+  expect(sent).toEqual([]);
+});
