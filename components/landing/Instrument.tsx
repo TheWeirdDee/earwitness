@@ -80,7 +80,7 @@ export function Instrument({ tokens, from, to, begin, rest, wave, total, others,
 
   return (
     <div ref={root} role="group" aria-label={copy.label} className="overflow-hidden rounded-[1.25rem] border border-ink/12 bg-sheet shadow-[0_30px_80px_-30px_rgb(0_0_0/0.9)]">
-      <div className="flex h-12 items-center justify-between gap-4 border-b border-ink/10 px-4 text-sm text-pencil lg:h-13 lg:px-6">
+      <div className="flex h-12 items-center justify-between gap-4 border-b border-ink/10 px-4 text-sm text-pencil lg:h-11 lg:px-6">
         <span className="truncate">{copy.source}</span>
         <span className="shrink-0 font-mono text-[0.8rem] whitespace-nowrap tabular-nums"><span ref={time} className="text-ink">{clock(rest)}</span> / {clock(Math.round(total))}</span>
       </div>
@@ -93,7 +93,7 @@ export function Instrument({ tokens, from, to, begin, rest, wave, total, others,
             <span className="absolute bottom-0 flex h-[27%] items-center">{names.b}</span>
           </div>
         </div>
-        <div className="relative h-[14.5rem] overflow-hidden lg:h-[15rem]">
+        <div className="relative h-[14.5rem] overflow-hidden lg:h-[clamp(11rem,29svh,20rem)]">
           <div ref={tape} className="tape absolute inset-y-0 left-[78%] lg:left-[66%]" style={{ "--from": from, "--length": to - from, "--t": rest } as CSSProperties}>
             {tokens.filter((t) => t.differs).map((t) => (
               <span key={t.start} data-t={t.start} data-on={t.start <= rest ? "" : undefined} style={{ ...place(t, from), "--rise": "0" } as CSSProperties}
@@ -114,7 +114,7 @@ export function Instrument({ tokens, from, to, begin, rest, wave, total, others,
       </div>
 
       <div className="grid border-t border-ink/10 lg:grid-cols-[1fr_auto]">
-        <div className="px-4 py-4 lg:px-6 lg:py-5">
+        <div className="px-4 py-4 lg:px-6 lg:py-3.5">
           <p className="text-sm text-pencil">{copy.draft}</p>
           <p className="mt-1.5 font-serif text-[1.35rem] leading-[1.35] lg:text-[1.65rem]">
             {sentence.map((t) => (
@@ -126,7 +126,7 @@ export function Instrument({ tokens, from, to, begin, rest, wave, total, others,
             ))}
           </p>
         </div>
-        <div className="border-t border-ink/10 px-4 py-4 lg:border-t-0 lg:border-l lg:px-6 lg:py-5">
+        <div className="border-t border-ink/10 px-4 py-4 lg:border-t-0 lg:border-l lg:px-6 lg:py-3.5">
           <p aria-live="polite" className={`text-sm ${kept ? "text-editor" : "text-correction"}`}>{kept ? copy.settled(others) : copy.ask}</p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button type="button" onClick={hear} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-3 font-medium whitespace-nowrap sm:px-4 text-paper hover:bg-ink/85">

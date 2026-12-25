@@ -71,9 +71,15 @@ body:has(.night) {
   color: var(--color-ink);
 }
 
+/* A session is a workspace with its own bar, so the site's header and footer step aside. */
+body:has(.app) > header,
+body:has(.app) > footer {
+  display: none;
+}
+
 @utility wide {
   width: 100%;
-  max-width: 86rem;
+  max-width: 102rem;
   margin-inline: auto;
   padding-inline: clamp(1.25rem, 3.4vw, 3rem);
 }
@@ -111,42 +117,61 @@ body:has(.night) {
   }
 }
 
-/* A line that fills as its steps go by. Without scroll timelines it is simply full. */
+/* The drawings: sound that breathes, and pen lines that are written as they come into view. */
+.beat {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.draw {
+  stroke-dasharray: 1;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .beat {
+    animation: beat 2.2s ease-in-out infinite alternate;
+  }
   @supports (animation-timeline: view()) {
-    .path {
-      transform-origin: top;
-      animation: fill linear both;
+    .draw {
+      animation: draw linear both;
       animation-timeline: view();
-      animation-range: cover 28% cover 72%;
-    }
-    .rise {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 55%;
-    }
-    .grow {
-      transform-origin: left;
-      animation: grow linear both;
-      animation-timeline: view();
-      animation-range: entry 60% cover 38%;
+      animation-range: entry 70% cover 45%;
     }
   }
 }
-@keyframes fill {
-  from { transform: scaleY(0); }
+@keyframes beat {
+  from { transform: scaleY(0.72); }
 }
-@keyframes rise {
-  from { opacity: 0; transform: translateY(3rem); }
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
 }
-@keyframes grow {
-  from { transform: scaleX(0); }
+
+/* On a laptop the home page moves in stops: each section fills the window and the scroll settles on it. */
+@media (min-width: 64rem) {
+  html:has(.night) {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: 4.5rem;
+  }
+  .stop {
+    min-height: min(100svh - 4.5rem, 60rem);
+    scroll-snap-align: start;
+    display: grid;
+    align-content: center;
+  }
+  .rest {
+    scroll-snap-align: start;
+  }
 }
 
 /* The word being spoken. */
 [data-now] {
   background: color-mix(in srgb, var(--color-ink) 12%, transparent);
   border-radius: 2px;
+}
+
+/* The word a search landed on. */
+[data-found] {
+  background: color-mix(in srgb, var(--color-editor) 24%, transparent);
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-editor) 24%, transparent);
 }
 
 /* Graphite hatching: silence, everywhere it appears. */

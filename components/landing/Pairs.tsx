@@ -22,7 +22,7 @@ export function Pairs({ pairs, audioUrl, names }: Props) {
       {pairs.map((p) => {
         const live = player.playing && on === p.start;
         return (
-          <li key={p.start} className="grid grid-cols-[auto_1fr] gap-x-4 border-b border-ink/15 py-5 sm:gap-x-6">
+          <li key={p.start} className="grid grid-cols-[auto_1fr] gap-x-4 border-b border-ink/15 py-4 sm:gap-x-6 lg:py-[clamp(0.8rem,2.2svh,1.6rem)]">
             <button type="button" aria-label={live ? copy.stop : copy.play(clock(p.start))} onClick={() => press(p)} className={`grid size-12 place-items-center self-center rounded-full border ${live ? "border-ink bg-ink text-paper" : "border-ink/30 hover:border-ink"}`}>
               {live ? <Pause weight="fill" /> : <Play weight="fill" />}
             </button>
@@ -30,7 +30,7 @@ export function Pairs({ pairs, audioUrl, names }: Props) {
               {(["a", "b"] as const).map((id) => (
                 <div key={id} className="grid items-baseline gap-x-4 sm:grid-cols-[4.5rem_1fr]">
                   <dt className="text-sm text-pencil">{names[id]}</dt>
-                  <dd className="font-serif text-[1.3rem] leading-snug sm:text-[1.5rem]">{p.before} <span className="rounded-md bg-correction/15 box-decoration-clone px-1.5 py-0.5 text-correction">{p[id]}</span> {p.after}</dd>
+                  <dd className="font-serif text-[1.3rem] leading-snug sm:text-[clamp(1.4rem,1.75vw,2rem)]">{p.before} <span className="rounded-md bg-correction/15 box-decoration-clone px-1.5 py-0.5 text-correction">{p[id]}</span> {p.after}</dd>
                 </div>
               ))}
             </dl>

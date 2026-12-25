@@ -20,7 +20,7 @@ export function Quiet({ from, to, gap, phrase, name, before, after, wave, audioU
 
   return (
     <div className="overflow-hidden rounded-[1.25rem] border border-ink/12 bg-sheet">
-      <div className="relative h-[15rem] sm:h-[21rem]">
+      <div className="relative h-[15rem] sm:h-[clamp(16rem,44svh,30rem)]">
         <div className="hatch absolute inset-y-0" style={{ left: at(gap.start), right: `calc(100% - ${at(gap.end)})` }} />
         <Bars {...wave} className="absolute inset-x-0 top-[22%] h-[56%] w-full" />
         <span ref={head} aria-hidden className={`absolute inset-y-0 left-0 w-[1.5px] bg-ink ${player.playing ? "" : "opacity-0"}`} />
