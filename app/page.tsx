@@ -176,9 +176,9 @@ function How({ demo, pause }: { demo: Demo; pause: Demo }) {
     </div>,
     <div key="note" className="relative h-full overflow-hidden px-5 pt-5 sm:px-10 sm:pt-9">
       <p className="flex gap-2">{copy.formats.map((f) => <span key={f} className="rounded-lg border border-ink/25 px-3 py-1.5 text-sm sm:text-base">{f}</span>)}</p>
-      <div className="day mt-5 h-full rounded-t-2xl px-5 pt-5 sm:mt-7 sm:px-9 sm:pt-8">
-        <p className="font-serif text-xl sm:text-3xl">{exporting.noteTitle}</p>
-        <p className="mt-3 font-serif text-base leading-relaxed sm:text-[1.3rem]">{methodNote(pause.session)}</p>
+      <div className="day mt-5 h-full rounded-t-2xl px-5 pt-5 sm:mt-7 sm:px-9 sm:pt-8 lg:mt-[clamp(1rem,3.5svh,1.75rem)] lg:pt-[clamp(1.1rem,4svh,2rem)]">
+        <p className="font-serif text-xl sm:text-3xl lg:text-[clamp(1.35rem,4svh,1.875rem)]">{exporting.noteTitle}</p>
+        <p className="mt-3 font-serif text-base leading-relaxed sm:text-[1.3rem] lg:text-[clamp(0.95rem,2.75svh,1.3rem)]">{methodNote(pause.session)}</p>
       </div>
     </div>,
   ];
