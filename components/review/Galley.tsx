@@ -56,7 +56,7 @@ function Piece({ item, selected }: { item: Item; selected: string | null }) {
     <>
       <span
         role="button" tabIndex={current ? 0 : -1} data-t={span.start} data-span={span.id} aria-current={current || undefined}
-        aria-label={kindLabel(span)} className="cursor-pointer scroll-mt-60 scroll-mb-96"
+        aria-label={kindLabel(span)} className="cursor-pointer scroll-mt-28"
       >
         <MarkedSpan span={span} current={current} />
       </span>
@@ -124,14 +124,14 @@ export function Galley({ session, selected, player, onSelect }: Props) {
     };
   }, [player, blocks]);
 
-  const first = useRef(true);
+  const shown = useRef(selected);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (shown.current === selected) return;
+    shown.current = selected;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    root.current?.querySelector(`[data-span="${selected}"]`)?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+    // On a phone the queue covers the lower half, so the span goes to the top instead of the middle.
+    const wide = window.matchMedia("(min-width: 64rem)").matches;
+    root.current?.querySelector(`[data-span="${selected}"]`)?.scrollIntoView({ block: wide ? "center" : "start", behavior: still ? "auto" : "smooth" });
   }, [selected]);
 
   const open = (target: EventTarget) => {

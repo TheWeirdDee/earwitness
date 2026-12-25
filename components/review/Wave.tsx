@@ -64,11 +64,13 @@ function draw(canvas: HTMLCanvasElement, width: number, top: number, props: Prop
   const step = focus ? 3 : 2;
   for (let px = 0; px < width; px += step) {
     const start = from + (px / width) * (to - from), end = from + ((px + step) / width) * (to - from);
-    let peak = 0;
-    for (let i = Math.floor(start * PEAKS_PER_SECOND); i < Math.max(Math.floor(start * PEAKS_PER_SECOND) + 1, end * PEAKS_PER_SECOND); i++) peak = Math.max(peak, peaks[i] ?? 0);
-    const size = Math.max(0.6, Math.min(1, peak / top) * room), at = (start + end) / 2;
+    // The average, not the maximum: over an hour every pixel has a loud moment somewhere.
+    const first = Math.floor(start * PEAKS_PER_SECOND), until = Math.max(first + 1, Math.floor(end * PEAKS_PER_SECOND));
+    let sum = 0;
+    for (let i = first; i < until; i++) sum += peaks[i] ?? 0;
+    const size = Math.max(0.6, Math.min(1, sum / (until - first) / top) * room), at = (start + end) / 2;
     const talking = speech.some((s) => s.start < end && s.end > start);
-    const hit = spans.find((s) => s.start < end && s.end > start && (focus ? s.id === selected : true));
+    const hit = focus ? spans.find((s) => s.id === selected && s.start < end && s.end > start) : undefined;
     c.fillStyle = hit ? (hit.decision ? BLUE : RED) : talking ? INK : GRAPHITE;
     c.globalAlpha = focus && (at < focus.start || at > focus.end) ? 0.35 : 1;
     c.fillRect(px, middle - size, step - 0.8, size * 2);
@@ -76,11 +78,13 @@ function draw(canvas: HTMLCanvasElement, width: number, top: number, props: Prop
   c.globalAlpha = 1;
   if (focus) return;
   for (const s of [...spans].sort((a, b) => Number(a.id === selected) - Number(b.id === selected))) {
-    const on = s.id === selected, wide = Math.max(on ? 3 : 1.5, x(s.end) - x(s.start));
+    const on = s.id === selected, wide = Math.max(on ? 2 : 1, x(s.end) - x(s.start) - (on ? 0 : 0.5));
     c.fillStyle = s.decision ? BLUE : RED;
-    c.fillRect(x(s.start), on ? 0 : 5, wide, on ? height : 7);
+    c.globalAlpha = on ? 1 : 0.75;
+    c.fillRect(x(s.start), on ? 0 : 4, wide, on ? 14 : 7);
     if (on) {
-      c.clearRect(x(s.start) + 1, 12, Math.max(0, wide - 2), height - 13);
+      c.globalAlpha = 0.22;
+      c.fillRect(x(s.start), 14, wide, height - 14);
     }
   }
 }

@@ -157,9 +157,9 @@ export function Review({ session, peaks, audioUrl, notice, saveFailed = false, o
 
   return (
     <div className="mx-auto w-full max-w-[90rem] px-4 pb-[70svh] sm:px-8 lg:pb-24">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pt-5 pb-4">
+      <header className="flex items-end justify-between gap-x-6 gap-y-3 pt-4 pb-4 sm:pt-5">
         <div>
-          <h1 className="text-3xl leading-tight font-medium tracking-tight sm:text-4xl">
+          <h1 className="text-[1.6rem] leading-tight font-medium tracking-tight text-balance sm:text-4xl">
             {spans.length === 0 ? review.nothingTitle : review.landingCounter(minutes(flagged), minutes(session.durationSeconds))}
           </h1>
           {spans.length > 0 && (
@@ -171,16 +171,16 @@ export function Review({ session, peaks, audioUrl, notice, saveFailed = false, o
         {exportAction(done)}
       </header>
 
-      {notice && <p className="mb-3 max-w-[75ch] text-pencil">{notice}</p>}
       {saveFailed && <p role="alert" className="mb-3 text-correction">{review.saveFailed}</p>}
       {player.failed && <p role="alert" className="mb-3 text-correction">{review.audioFailed}</p>}
 
       <div className="sticky top-0 z-10 -mx-4 border-y border-ink/25 bg-paper px-4 sm:-mx-8 sm:px-8">
-        <Wave peaks={peaks} speech={session.speech} spans={spans} from={0} to={session.durationSeconds} height={84} label={review.tapeLabel} selected={selected} player={player} />
+        <Wave peaks={peaks} speech={session.speech} spans={spans} from={0} to={session.durationSeconds} height={72} label={review.tapeLabel} selected={selected} player={player} />
       </div>
 
       <div className="mt-8 grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_25rem] xl:gap-x-20">
         <div className="min-w-0 max-w-[50rem]">
+          {notice && <p className="mb-8 max-w-[75ch] text-[0.95rem] text-pencil">{notice}</p>}
           {spans.length === 0 && (
             <p className="mb-8 max-w-[60ch] border-l border-editor pl-4 text-lg text-editor">
               {review.nothingFlagged} <Link href="/evidence" className="underline underline-offset-4">{review.evidenceLink}</Link>
@@ -198,21 +198,22 @@ export function Review({ session, peaks, audioUrl, notice, saveFailed = false, o
             aria-label={review.queueLabel}
             className="fixed inset-x-0 bottom-0 z-20 max-h-[78svh] overflow-y-auto border-t border-ink bg-sheet px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(27_26_23/0.12)] lg:sticky lg:top-[6.75rem] lg:max-h-[calc(100svh-7.5rem)] lg:self-start lg:border lg:border-ink/25 lg:px-5 lg:py-4 lg:shadow-none"
           >
-            <button type="button" onClick={() => setSheet(!sheet)} aria-expanded={sheet} className="flex min-h-11 w-full items-center justify-between font-mono text-xs lg:hidden">
-              <span>{review.queueLabel} <span className="text-pencil tabular-nums">{review.position(at + 1, queue.length)}</span></span>
-              {sheet ? <CaretDown size={18} /> : <CaretUp size={18} />}
-            </button>
-            <div className={`${sheet ? "" : "hidden"} lg:block`}>
-              <div role="group" aria-label={review.filterLabel} className="mb-3 flex gap-x-4 overflow-x-auto font-mono text-xs">
+            <div className="mb-2 flex items-center gap-2 lg:mb-3">
+              <div role="group" aria-label={review.filterLabel} className="flex min-w-0 flex-1 gap-x-4 overflow-x-auto font-mono text-xs">
                 {FILTERS.map((f) => (
                   <button key={f} type="button" aria-pressed={filter === f} onClick={() => dispatch({ type: "filter", filter: f })} className={`min-h-9 shrink-0 border-b-2 ${filter === f ? "border-ink" : "border-transparent text-pencil hover:text-ink"}`}>
                     {review.filters[f]}
                   </button>
                 ))}
               </div>
+              <button type="button" onClick={() => setSheet(!sheet)} aria-expanded={sheet} aria-label={review.queueLabel} className="grid size-11 shrink-0 place-items-center lg:hidden">
+                {sheet ? <CaretDown size={18} /> : <CaretUp size={18} />}
+              </button>
+            </div>
+            <div className={`${sheet ? "" : "hidden"} lg:block`}>
               {queue.length === 0 || at === -1 ? <p className="py-6 text-pencil">{review.emptyFilter}</p> : card}
               {trivial > 0 && (
-                <div className="mt-1 border-t border-ink/20 pt-2 text-[0.95rem]">
+                <div className={`mt-1 border-t border-ink/20 pt-2 text-[0.95rem] ${filter === "trivial" ? "" : "hidden lg:block"}`}>
                   {asking ? (
                     <div role="alertdialog" aria-label={review.bulk(trivial)}>
                       <p>{review.bulkConfirm}</p>
@@ -230,7 +231,7 @@ export function Review({ session, peaks, audioUrl, notice, saveFailed = false, o
                 </div>
               )}
               <dl aria-label={review.keysLabel} className="mt-2 hidden flex-wrap gap-x-4 gap-y-1.5 border-t border-ink/20 pt-3 font-mono text-xs text-pencil lg:flex">
-                {Object.entries(review.keys).map(([key, does]) => (
+                {review.keys.map(([key, does]) => (
                   <div key={key} className="flex gap-1.5"><dt className="text-ink">{key}</dt><dd>{does}</dd></div>
                 ))}
               </dl>

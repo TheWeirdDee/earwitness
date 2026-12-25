@@ -10,7 +10,8 @@ import type { Decision, Session, Span, Word } from "@/lib/types";
 import type { Player } from "./usePlayer";
 import { Wave } from "./Wave";
 
-const CONTEXT = 8;
+/** Eight words of agreed context, three of them on a phone. */
+const CONTEXT = 8, NEAR = 3;
 
 export function shortName(recogniser: string): string {
   return ["Whisper", "Nova-3", "Parakeet"].find((name) => recogniser.includes(name)) ?? recogniser;
@@ -68,13 +69,13 @@ export function QueueCard(props: QueueCardProps) {
   const { session, peaks, span, position, player, wider, typing } = props;
   const from = Math.max(0, span.start - 1 - wider), to = Math.min(session.durationSeconds, span.end + 1 + wider);
   const { before, after } = useMemo(() => ({
-    before: textOf(session.agreed.filter((w) => w.start < span.start).slice(-CONTEXT)),
-    after: textOf(session.agreed.filter((w) => w.start >= span.start).slice(0, CONTEXT)),
+    before: session.agreed.filter((w) => w.start < span.start).slice(-CONTEXT),
+    after: session.agreed.filter((w) => w.start >= span.start).slice(0, CONTEXT),
   }), [session.agreed, span.start]);
   const chosen = span.decision, kept = chosen?.kind === "keep" ? chosen.reading : null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5 lg:gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={`text-xl font-medium ${chosen ? "text-editor" : "text-correction"}`}>{review.kinds[span.kind]}</h2>
         <span className="shrink-0 font-mono text-xs text-pencil tabular-nums">
@@ -83,7 +84,7 @@ export function QueueCard(props: QueueCardProps) {
         </span>
       </div>
 
-      <Wave peaks={peaks} speech={session.speech} spans={session.spans} from={from} to={to} height={56} label={review.kinds[span.kind]} selected={span.id} focus={span} player={player} />
+      <Wave peaks={peaks} speech={session.speech} spans={session.spans} from={from} to={to} height={48} label={review.kinds[span.kind]} selected={span.id} focus={span} player={player} />
 
       <div className="flex items-center gap-2 font-mono text-xs">
         <button type="button" onClick={props.onReplay} className="flex min-h-11 items-center gap-2 bg-ink px-4 text-sm text-paper hover:bg-ink/85">
@@ -101,14 +102,14 @@ export function QueueCard(props: QueueCardProps) {
       </div>
 
       {span.kind !== "unheard" && (
-        <dl className="max-h-[26svh] overflow-y-auto border-y border-ink/20 lg:max-h-[34svh]">
+        <dl className="max-h-[22svh] overflow-y-auto border-y border-ink/20 lg:max-h-[34svh]">
           {(["a", "b"] as const).map((id) => (
-            <div key={id} className={`py-2.5 ${id === "b" ? "border-t border-dashed border-ink/25" : ""}`}>
+            <div key={id} className={`py-1.5 lg:py-2.5 ${id === "b" ? "border-t border-dashed border-ink/25" : ""}`}>
               <dt className="mb-0.5 font-mono text-xs text-pencil">{review.reading(id === "a" ? "A" : "B", shortName(session.recognisers[id]))}</dt>
               <dd className="text-[1.0625rem] leading-snug">
-                <span className="text-pencil">{before} </span>
+                <span className="text-pencil"><span className="max-lg:hidden">{textOf(before.slice(0, -NEAR))} </span>{textOf(before.slice(-NEAR))} </span>
                 <Reading words={span[id]} against={span[id === "a" ? "b" : "a"]} side={id} />
-                <span className="text-pencil"> {after}</span>
+                <span className="text-pencil"> {textOf(after.slice(0, NEAR))}<span className="max-lg:hidden"> {textOf(after.slice(NEAR))}</span></span>
               </dd>
             </div>
           ))}
