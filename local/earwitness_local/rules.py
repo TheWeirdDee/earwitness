@@ -106,11 +106,11 @@ def normalise(word: str) -> str:
     for suffix, full in SUFFIXES:
         if len(lower) > len(suffix) and lower.endswith(suffix):
             return lower[: -len(suffix)] + full
-    text = re.sub(r"(?<=[0-9]),(?=[0-9]{3})", "", lower.replace("%", " percent "))
+    text = re.sub(r"(?<=[0-9]),(?=[0-9]{3})", "", written.replace("%", " percent "))
     parts = re.split(r"[-\u2010-\u2015/\s]", text)
     cleaned = [p if re.fullmatch(r"[0-9]+\.[0-9]+", p) else "".join(filter(_plain, p)) for p in parts]
-    # "Er" is a hesitation. "ER" is a place in a hospital.
-    return " ".join(_spell_out(p) for p in cleaned if p and not (HESITATION.fullmatch(p) and not (len(p) > 1 and p.upper() in written)))
+    # "Er" and "mm" are hesitations. "ER" is a place in a hospital, and the M in "M-Pesa" is part of its name.
+    return " ".join(_spell_out(p.lower()) for p in cleaned if p and not (HESITATION.fullmatch(p.lower()) and p != p.upper()))
 
 
 def _weighty(token: str) -> bool:

@@ -65,15 +65,15 @@ export function normalise(word: string): string {
   for (const [suffix, full] of SUFFIXES) {
     if (lower.length > suffix.length && lower.endsWith(suffix)) return lower.slice(0, -suffix.length) + full;
   }
-  return lower
+  return written
     .replaceAll("%", " percent ")
     .replaceAll(/(?<=\d),(?=\d{3})/g, "")
     .split(/[-\u2010-\u2015/\s]/)
     // "3.5" must never read as "35"
     .map((part) => (DECIMAL.test(part) ? part : part.replaceAll(/[^\p{L}\p{N}]/gu, "")))
-    // "Er" is a hesitation. "ER" is a place in a hospital.
-    .filter((part) => part !== "" && !(HESITATION.test(part) && !(part.length > 1 && written.includes(part.toUpperCase()))))
-    .map(spellOut)
+    // "Er" and "mm" are hesitations. "ER" is a place in a hospital, and the M in "M-Pesa" is part of its name.
+    .filter((part) => part !== "" && !(HESITATION.test(part.toLowerCase()) && part !== part.toUpperCase()))
+    .map((part) => spellOut(part.toLowerCase()))
     .join(" ");
 }
 
