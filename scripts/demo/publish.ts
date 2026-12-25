@@ -12,7 +12,7 @@ import { RECOGNISERS } from "../../lib/session/names";
 import type { Session, Word } from "../../lib/types";
 
 const [from = "", to = "", first, last] = process.argv.slice(2);
-interface Saved { session: Session; peaks: string }
+interface Saved { session: Session; peaks: string; timings?: Record<string, string> }
 const saved = JSON.parse(readFileSync(`${from}/session.json`, "utf8")) as Saved;
 let { session } = saved, peaks = Buffer.from(saved.peaks, "base64");
 const clip: string[] = [];
@@ -37,7 +37,7 @@ if (session.spans.some((s) => s.kind === "disputed" && s.label === null)) {
 }
 mkdirSync(to, { recursive: true });
 session = { ...session, id: "demo", source: "demo", expiresAt: null, recognisers: { ...RECOGNISERS } };
-writeFileSync(`${to}/session.json`, JSON.stringify({ session, peaks: peaks.toString("base64") }));
+writeFileSync(`${to}/session.json`, JSON.stringify({ session, peaks: peaks.toString("base64"), timings: saved.timings }));
 execFileSync(ffmpeg ?? "ffmpeg", ["-v", "error", "-y", ...clip, "-i", `${from}/audio.m4a`, "-ac", "1", "-c:a", "aac", "-b:a", "40k", "-movflags", "+faststart", `${to}/audio.m4a`]);
 const untagged = session.spans.filter((s) => s.kind === "disputed" && s.label === null).length;
 console.log(`${session.spans.length} spans, ${untagged} disputes left untagged`);
