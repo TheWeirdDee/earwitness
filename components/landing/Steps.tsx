@@ -38,18 +38,18 @@ export function Steps({ claim, steps, pictures }: { claim: ReactNode; steps: rea
   };
 
   return (
-    <div ref={root} className="relative lg:h-(--tall)" style={{ "--tall": `calc(100svh - 4.5rem + ${(steps.length - 1) * STRIDE * 100}svh)` } as React.CSSProperties}>
+    <div ref={root} className="relative">
       {steps.map((s, i) => <span key={s.name} aria-hidden className="rest absolute left-0 hidden h-px w-px lg:block" style={{ top: `${i * STRIDE * 100}svh` }} />)}
-      <div className="wide py-14 lg:sticky lg:top-[4.5rem] lg:grid lg:h-[calc(100svh-4.5rem)] lg:grid-cols-[5fr_7fr] lg:items-stretch lg:gap-x-14 lg:py-9">
-        <div className="flex flex-col justify-between gap-y-8">
+      <div className="wide py-14 lg:sticky lg:top-[4.5rem] lg:grid lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[5fr_7fr] lg:items-stretch lg:gap-x-14 lg:py-[clamp(1rem,4.7svh,3rem)]">
+        <div className="flex flex-col justify-between gap-y-8 lg:gap-y-[clamp(0.75rem,3svh,2rem)]">
           {claim}
           <ol className="space-y-9 lg:space-y-0">
             {steps.map((s, i) => (
               <li key={s.name} aria-current={on === i ? "step" : undefined} className="lg:border-t lg:border-ink/12">
-                <button type="button" onClick={() => go(i)} className="group hidden w-full items-start gap-4 py-[clamp(0.7rem,1.7svh,1.4rem)] text-left lg:flex">
+                <button type="button" onClick={() => go(i)} className="group hidden w-full items-start gap-4 py-[clamp(0.5rem,1.7svh,1.4rem)] text-left lg:flex">
                   <span className={`mt-[0.42rem] h-3 w-3 shrink-0 rounded-full border-2 transition-colors ${on === i ? "border-correction bg-correction" : i < on ? "border-correction" : "border-ink/30"}`} />
                   <span className="min-w-0">
-                    <span className={`block text-[1.3rem] leading-tight font-medium tracking-[-0.015em] transition-colors ${on === i ? "" : "text-pencil group-hover:text-ink"}`}>{s.name}</span>
+                    <span className={`block text-[clamp(1.1rem,2.7svh,1.3rem)] leading-tight font-medium tracking-[-0.015em] transition-colors ${on === i ? "" : "text-pencil group-hover:text-ink"}`}>{s.name}</span>
                     <span className={`grid transition-[grid-template-rows,opacity] duration-300 ${on === i ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}><span className="overflow-hidden text-pencil"><span className="block pt-1.5">{s.line}</span></span></span>
                   </span>
                 </button>
@@ -68,6 +68,8 @@ export function Steps({ claim, steps, pictures }: { claim: ReactNode; steps: rea
           ))}
         </div>
       </div>
+      {/* The room to scroll through. It comes after the picture, so a tall one pushes the next section down and never lies over it. */}
+      <div aria-hidden className="hidden lg:block" style={{ height: `${(steps.length - 1) * STRIDE * 100}svh` }} />
     </div>
   );
 }

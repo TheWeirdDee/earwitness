@@ -113,6 +113,20 @@ test("sound that played is counted, and sound that didn't is not", async ({ page
   await expect.poll(counted, { timeout: 30_000 }).toBeGreaterThan(1);
 });
 
+test("the steps on the home page never lie over the section after them", async ({ page }) => {
+  test.skip(onPhone(page), "a phone shows them as a plain list");
+  for (const [width, height] of [[1280, 585], [1024, 500], [1366, 768]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const gap = await page.locator("#how").evaluate((how) => {
+      const next = how.nextElementSibling, last = [...how.querySelectorAll("li")].at(-1);
+      next?.scrollIntoView({ behavior: "instant", block: "center" });
+      return (next?.getBoundingClientRect().top ?? 0) - (last?.getBoundingClientRect().bottom ?? 0);
+    });
+    expect(gap, `${width} by ${height}`).toBeGreaterThan(8);
+  }
+});
+
 test("an hour with 648 flags opens, and 40:00 is found", async ({ page }) => {
   await open(page, "demo-long");
   await expect(reviewed(page)).toHaveText(/^0 of 648/);

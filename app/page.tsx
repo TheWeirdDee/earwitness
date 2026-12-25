@@ -21,11 +21,11 @@ import shot from "@/public/shots/review.png";
 
 export const viewport: Viewport = { themeColor: "#101116" };
 
-const H2 = "claim text-[clamp(2.1rem,3.9vw,4.5rem)]";
+const H2 = "claim text-[clamp(2.1rem,min(3.9vw,7svh),4.5rem)]";
 const LEAD = "text-lg leading-relaxed text-pencil 2xl:text-xl";
 const button = "inline-flex min-h-12 items-center gap-2 rounded-xl px-5 text-[1.05rem] font-medium";
 /** One stop of the scroll. It fills the window on a laptop. */
-const STOP = "stop border-t border-ink/12 py-14 lg:py-9";
+const STOP = "stop border-t border-ink/12 py-14 lg:py-12";
 const more = "inline-flex min-h-11 items-center gap-1.5 underline decoration-ink/40 underline-offset-[5px] hover:decoration-ink";
 
 const namesOf = ({ session }: Demo) => ({ a: shortName(session.recognisers.a), b: shortName(session.recognisers.b) });
