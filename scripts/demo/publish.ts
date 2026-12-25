@@ -1,0 +1,41 @@
+/**
+ * Turns a saved run into a demo the site can open: tags every dispute, in batches the free tier allows,
+ * and can cut out one passage as a demo of its own.
+ * pnpm demo <run folder> <public folder> [from] [to]
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import ffmpeg from "ffmpeg-static";
+import { labelSpans } from "../../lib/session/label";
+import { PEAKS_PER_SECOND } from "../../lib/audio/constants";
+import type { Session, Word } from "../../lib/types";
+
+const [from = "", to = "", first, last] = process.argv.slice(2);
+interface Saved { session: Session; peaks: string }
+const saved = JSON.parse(readFileSync(`${from}/session.json`, "utf8")) as Saved;
+let { session } = saved, peaks = Buffer.from(saved.peaks, "base64");
+const clip: string[] = [];
+
+if (first !== undefined && last !== undefined) {
+  const lo = Number(first), hi = Number(last);
+  const inside = (x: { start: number; end: number }) => x.start >= lo && x.end <= hi;
+  const move = <T extends { start: number; end: number }>(x: T): T => ({ ...x, start: x.start - lo, end: x.end - lo });
+  const spans = session.spans.filter(inside);
+  session = {
+    ...session, durationSeconds: hi - lo, agreed: session.agreed.filter(inside).map(move),
+    spans: spans.map((s, i) => ({ ...move(s), id: `s${i + 1}`, a: s.a.map(move<Word>), b: s.b.map(move<Word>) })),
+    speech: session.speech.filter((s) => s.end > lo && s.start < hi).map((s) => move({ start: Math.max(lo, s.start), end: Math.min(hi, s.end) })),
+  };
+  peaks = peaks.subarray(Math.floor(lo * PEAKS_PER_SECOND), Math.ceil(hi * PEAKS_PER_SECOND));
+  clip.push("-ss", String(lo), "-t", String(hi - lo));
+}
+if (session.spans.some((s) => s.kind === "disputed" && s.label === null)) {
+  const spans = await labelSpans(session.spans, session.agreed, process.env.GROQ_API_KEY, { batches: Infinity, pause: 32_000 });
+  session = { ...session, spans };
+}
+mkdirSync(to, { recursive: true });
+session = { ...session, id: "demo", source: "demo", expiresAt: null };
+writeFileSync(`${to}/session.json`, JSON.stringify({ session, peaks: peaks.toString("base64") }));
+execFileSync(ffmpeg ?? "ffmpeg", ["-v", "error", "-y", ...clip, "-i", `${from}/audio.m4a`, "-ac", "1", "-c:a", "aac", "-b:a", "40k", "-movflags", "+faststart", `${to}/audio.m4a`]);
+const untagged = session.spans.filter((s) => s.kind === "disputed" && s.label === null).length;
+console.log(`${session.spans.length} spans, ${untagged} disputes left untagged`);

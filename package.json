@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "gate": "tsx --env-file=.env.local scripts/gate/recognisers.ts",
-    "session": "tsx scripts/demo/run.ts"
+    "session": "tsx scripts/demo/run.ts",
+    "demo": "tsx --env-file=.env.local scripts/demo/publish.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
