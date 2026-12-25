@@ -1,9 +1,17 @@
 /** Sends a recording through a running Earwitness and saves the session: pnpm session <live|local> <file> <out folder> */
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { upload } from "@vercel/blob/client";
-import { UPLOAD_TYPES, type SessionState } from "../../lib/api";
+import { z } from "zod";
+import { UPLOAD_TYPES } from "../../lib/api";
+import { MAX_SECONDS, PART_SECONDS } from "../../lib/audio/plan";
+import { convert } from "../../lib/audio/prepare";
+import { sessionSchema } from "../../lib/server/schema";
+
+/** What the site answers is checked before it is used, like any other input. */
+const listening = z.object({ state: z.literal("listening"), parts: z.array(z.unknown()).min(1).max(MAX_SECONDS / PART_SECONDS) });
+const finished = z.object({ state: z.literal("ready"), session: sessionSchema, peaks: z.base64() });
 
 const [where, file = "", out = ""] = process.argv.slice(2);
 const site = where === "live" ? "https://earwitness-three.vercel.app" : "http://localhost:3000";
@@ -29,10 +37,10 @@ async function steady<T>(step: () => Promise<T>): Promise<T> {
 
 const post = (url: string) => steady(async () => {
   const response = await fetch(url, { method: "POST", signal: AbortSignal.timeout(305_000) });
-  const body = await response.text();
-  if (!response.ok) throw new Error(`${response.status} ${body.slice(0, 200)}`);
+  await response.body?.cancel();
+  if (!response.ok) throw new Error(`The site answered ${response.status}`);
 });
-const read = <T>(url: string, as: (r: Response) => Promise<T>) => steady(async () => as(await fetch(url)));
+const state = () => steady(async (): Promise<unknown> => (await fetch(api, { cache: "no-store" })).json());
 
 const type = UPLOAD_TYPES[extension] ?? "audio/mpeg";
 const bytes = await readFile(file);
@@ -42,20 +50,20 @@ await steady(() => upload(`s/${id}/original-1d.${extension}`, new Blob([bytes], 
 stage("uploaded");
 await post(`${api}/prepare`);
 stage("prepared");
-const state = (await read(api, (r) => r.json())) as SessionState;
-if (state.state !== "listening") throw new Error(`Unexpected state: ${JSON.stringify(state).slice(0, 200)}`);
-const queue = state.parts.map((p) => p.index);
+const queue = listening.parse(await state()).parts.map((_, i) => i);
 await Promise.all([1, 2, 3].map(async () => {
   for (let n = queue.shift(); n !== undefined; n = queue.shift()) await post(`${api}/chunks/${n}`);
 }));
-stage(`listened to ${state.parts.length} parts`);
+stage("listened");
 await post(`${api}/finalize`);
 stage("compared");
-const ready = (await read(api, (r) => r.json())) as SessionState;
-if (ready.state !== "ready") throw new Error("The session never became ready");
+const ready = finished.parse(await state());
 await mkdir(out, { recursive: true });
 await writeFile(path.join(out, "session.json"), JSON.stringify({ session: ready.session, peaks: ready.peaks, timings }));
-await writeFile(path.join(out, "audio.m4a"), new Uint8Array(await read(ready.audioUrl, (r) => r.arrayBuffer())));
-const { deleted } = (await (await fetch(api, { method: "DELETE" })).json()) as { deleted: number };
-const after = await fetch(api);
-console.log(`${ready.session.spans.length} spans, ${ready.session.agreed.length} agreed words. Deleted ${deleted} files, session now answers ${after.status}.`);
+// The same conversion the site does, made here from the file you already have.
+const spare = path.join(out, "audio.pcm");
+await convert(file, spare, path.join(out, "audio.m4a"));
+await rm(spare);
+await fetch(api, { method: "DELETE" });
+const gone = (await fetch(api, { cache: "no-store" })).status === 410;
+console.log(`Saved ${ready.session.spans.length} spans. ${gone ? "The site's copy is deleted." : "The site's copy may still be there."}`);
