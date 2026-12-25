@@ -1,6 +1,6 @@
 {
- "commit": "e9fa3c0512b83b22236e81b7d05f03bddee72f34",
- "date": "2026-12-25T15:24:22.016Z",
+ "commit": "a5793cf8ec081ed643d247454f5774c8ef1a028c",
+ "date": "2026-12-25T16:58:41.958Z",
  "models": {
   "a": "OpenAI Whisper large-v2",
   "b": "Deepgram Nova-3",
@@ -27,7 +27,7 @@
    "words": 2447
   },
   "disputes": 93,
-  "trivial": 4,
+  "trivial": 5,
   "trivialHidingErrors": 2,
   "untagged": 0,
   "perSpeaker": [
