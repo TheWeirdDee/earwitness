@@ -31,6 +31,9 @@ function numberToWords(n: number): string {
   return n % 10 === 0 ? ten : `${ten} ${ONES[n % 10] ?? ""}`;
 }
 
+/** Hesitation sounds. One recogniser writes them down and the other tidies them away. */
+const HESITATION = /^(u+m+|u+h+|e+r+m*|a+h+|m+|h+m+|mhm+|mmhm+|uhhuh)$/;
+
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 const DECIMAL = /^\d+\.\d+$/;
 
@@ -63,7 +66,7 @@ export function normalise(word: string): string {
     .split(/[-\u2010-\u2015/\s]/)
     // "3.5" must never read as "35"
     .map((part) => (DECIMAL.test(part) ? part : part.replaceAll(/[^\p{L}\p{N}]/gu, "")))
-    .filter((part) => part !== "")
+    .filter((part) => part !== "" && !HESITATION.test(part))
     .map(spellOut)
     .join(" ");
 }

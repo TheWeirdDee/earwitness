@@ -1,5 +1,5 @@
 import type { Word } from "../types";
-import { normalise } from "./normalise";
+import { normalise, weightyTokens } from "./normalise";
 
 export type Op =
   | { op: "both" | "differ"; a: Word[]; b: Word[] }
@@ -82,12 +82,14 @@ export function align(a: readonly Word[], b: readonly Word[], options: AlignOpti
   };
 
   const ops: Op[] = [];
+  const hasContent = (w: Word) => normalise(w.text) !== "";
   const rest = (ra: Word[], rb: Word[]) => {
-    // Words with no comparable content (a lone dash) are never a dispute.
-    const ca = ra.filter((w) => normalise(w.text) !== ""), cb = rb.filter((w) => normalise(w.text) !== "");
-    if (ca.length > 0 && cb.length > 0) ops.push({ op: "differ", a: ca, b: cb });
-    else if (ca.length > 0) ops.push({ op: "onlyA", a: ca, b: [] });
-    else if (cb.length > 0) ops.push({ op: "onlyB", a: [], b: cb });
+    // Words with no comparable content (a lone dash, an "um") are kept in the draft and never disputed.
+    const ca = ra.filter(hasContent), cb = rb.filter(hasContent);
+    if (ca.length === 0 && ra.length > 0) ops.push({ op: "both", a: ra, b: rb.filter((w) => !hasContent(w)) });
+    if (ca.length > 0 && cb.length > 0) ops.push({ op: "differ", a: ra, b: rb });
+    else if (ca.length > 0) ops.push({ op: "onlyA", a: ra, b: [] });
+    else if (cb.length > 0) ops.push({ op: "onlyB", a: [], b: rb });
   };
 
   let ia = 0, ib = 0;
@@ -100,5 +102,15 @@ export function align(a: readonly Word[], b: readonly Word[], options: AlignOpti
     ib = g.b1 + 1;
   }
   rest(a.slice(ia), b.slice(ib));
-  return ops;
+  return ops.map((op, i) => (isStutter(op, ops[i - 1], ops[i + 1]) ? { op: "both", a: [...op.a], b: [...op.b] } : op));
+}
+
+const tokensOf = (words: readonly Word[]) => words.flatMap((w) => normalise(w.text).split(" ")).filter(Boolean);
+
+/** "the the" against "the": one recogniser wrote a stutter and the other tidied it. Numbers and negations still count. */
+function isStutter(op: Op, before: Op | undefined, after: Op | undefined): boolean {
+  if (op.op !== "onlyA" && op.op !== "onlyB") return false;
+  const tokens = tokensOf([...op.a, ...op.b]), only = tokens[0];
+  if (only === undefined || tokens.some((t) => t !== only) || weightyTokens(only) !== "") return false;
+  return (before?.op === "both" && tokensOf(before.a).at(-1) === only) || (after?.op === "both" && tokensOf(after.a)[0] === only);
 }

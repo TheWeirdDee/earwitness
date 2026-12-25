@@ -1,5 +1,6 @@
 import type { SpeechSegment, Word } from "../types";
 import type { Op } from "./align";
+import { normalise } from "./normalise";
 
 export interface TimedSpan { start: number; end: number; a: Word[]; b: Word[] }
 
@@ -59,6 +60,26 @@ export function silenceCheck(
   }
   flush();
   return runs;
+}
+
+const SLIP_SECONDS = 8, SLIP_WORDS = 3;
+
+/**
+ * A recogniser can write the right words at the wrong moment, over a pause. If the other one heard the
+ * same run of three words or more on speech nearby, its times are used and nothing was invented.
+ */
+export function mendSlips(silent: readonly Word[], others: readonly Word[], speech: readonly SpeechSegment[], maxOverlap = 0.2): Map<Word, Word> {
+  const mended = new Map<Word, Word>();
+  if (silent.length < SLIP_WORDS) return mended;
+  const key = (w: Word) => normalise(w.text), first = silent[0];
+  for (let i = 0; first && i + silent.length <= others.length; i++) {
+    const run = others.slice(i, i + silent.length), start = run[0];
+    if (!start || Math.abs(start.start - first.start) > SLIP_SECONDS) continue;
+    if (!run.every((w, k) => key(w) === key(silent[k] ?? w)) || run.some((w) => overlap(w.start, w.end, speech) < maxOverlap)) continue;
+    silent.forEach((w, k) => mended.set(w, { ...w, start: run[k]?.start ?? w.start, end: run[k]?.end ?? w.end }));
+    return mended;
+  }
+  return mended;
 }
 
 /** Speech long enough to matter with no word from either recogniser. */

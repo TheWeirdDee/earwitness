@@ -1,6 +1,6 @@
 import type { Span, SpeechSegment, Word } from "../types";
 import { align } from "../align/align";
-import { overlap, silenceCheck, spans as disputes, unheard } from "../align/spans";
+import { mendSlips, overlap, silenceCheck, spans as disputes, unheard } from "../align/spans";
 
 const SILENT = 0.2;
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -9,6 +9,14 @@ export interface Built { agreed: Word[]; spans: Span[] }
 
 /** Everything the review screen shows, from two word lists and the speech map. No network, no model. */
 export function buildSpans(a: readonly Word[], b: readonly Word[], speech: readonly SpeechSegment[]): Built {
+  const mend = (words: readonly Word[], others: readonly Word[]) => {
+    const moved = new Map(silenceCheck(words, speech, SILENT).flatMap((run) => [...mendSlips(run.words, others, speech, SILENT)]));
+    return moved.size === 0 ? words : words.map((w) => moved.get(w) ?? w).sort((x, y) => x.start - y.start);
+  };
+  return mark(mend(a, b), mend(b, a), speech);
+}
+
+function mark(a: readonly Word[], b: readonly Word[], speech: readonly SpeechSegment[]): Built {
   // A word is over silence only if no matching word from the other recogniser sits on speech.
   const heard = new Set<Word>();
   const onSpeech = (w: Word) => overlap(w.start, w.end, speech) >= SILENT;

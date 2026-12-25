@@ -33,6 +33,11 @@ describe("buildSpans", () => {
     expect(spans.map((s) => s.kind)).toEqual(["no_speech", "unheard"]);
     expect(spans[0]?.b).toEqual([]);
   });
+  it("mends words written a few seconds late over a pause", () => {
+    const { spans, agreed } = buildSpans(say("we met there again", 6), say("we met there again", 1), [{ start: 0, end: 3 }]);
+    expect(spans).toEqual([]);
+    expect(agreed.map((w) => w.start)).toEqual(say("we met there again", 1).map((w) => w.start));
+  });
   it("trusts a matching word on speech over a badly timed one", () => {
     const a = [{ text: "there", start: 2.9, end: 4.5, confidence: null }], b = [{ text: "there", start: 2.5, end: 2.9, confidence: null }];
     expect(buildSpans(a, b, speech).spans.filter((s) => s.kind !== "unheard")).toEqual([]);

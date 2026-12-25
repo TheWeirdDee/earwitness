@@ -33,8 +33,17 @@ describe("align", () => {
   it("treats a contraction as the same", () => {
     expect(new Set(kinds(say("I can't go"), say("I can not go", 0, 0.3)))).toEqual(new Set(["both"]));
   });
-  it("flags one half of a repeated word", () => {
-    expect(kinds(say("the the market"), say("the market", 0.4)).filter((k) => k !== "both")).toEqual(["onlyA"]);
+  it("lets a stutter pass", () => {
+    expect(new Set(kinds(say("the the market"), say("the market", 0.4)))).toEqual(new Set(["both"]));
+  });
+  it("still flags a repeated number or negation", () => {
+    expect(kinds(say("five five people"), say("five people", 0.4))).toContain("onlyA");
+    expect(kinds(say("no no people"), say("no people", 0.4))).toContain("onlyA");
+  });
+  it("keeps hesitation sounds in the draft without a dispute", () => {
+    const a = say("so um we met"), ops = align(a, say("so we met"));
+    expect(new Set(ops.map((o) => o.op))).toEqual(new Set(["both"]));
+    expect(ops.flatMap((o) => o.a)).toEqual(a);
   });
   it("survives a one second clock offset", () => {
     expect(new Set(kinds(say("we met at the market"), say("we met at the market", 1)))).toEqual(new Set(["both"]));
