@@ -1,4 +1,4 @@
-import { BlobNotFoundError, del, get, head, issueSignedToken, list, presignUrl, put } from "@vercel/blob";
+import { BlobError, BlobNotFoundError, del, get, head, issueSignedToken, list, presignUrl, put } from "@vercel/blob";
 import type { z } from "zod";
 import { manifestSchema, SESSION_ID, type Manifest } from "./schema";
 
@@ -36,8 +36,15 @@ export async function writeIfUnchanged(pathname: string, value: unknown, etag: s
   });
 }
 
-export async function writeJson(pathname: string, value: unknown): Promise<void> {
-  await put(pathname, JSON.stringify(value), { access: "private", contentType: "application/json", allowOverwrite: true, addRandomSuffix: false });
+/** Writes a file that must not exist yet. False means another request got there first. */
+export async function create(pathname: string, value: unknown): Promise<boolean> {
+  try {
+    await writeIfUnchanged(pathname, value, null);
+    return true;
+  } catch (error) {
+    if (error instanceof BlobError && (await exists(pathname))) return false;
+    throw error;
+  }
 }
 
 export async function exists(pathname: string): Promise<boolean> {
@@ -63,16 +70,36 @@ export async function findOriginal(id: string): Promise<string | null> {
   return blobs[0]?.pathname ?? null;
 }
 
-export async function deleteSession(id: string): Promise<number> {
-  let removed = 0;
+async function filesOf(id: string): Promise<string[]> {
+  const files: string[] = [];
   for (let cursor: string | undefined; ; ) {
     const page = await list({ prefix: paths.folder(id), cursor });
-    if (page.blobs.length > 0) await del(page.blobs.map((b) => b.pathname));
-    removed += page.blobs.length;
-    if (!page.hasMore || !page.cursor) return removed;
+    files.push(...page.blobs.map((b) => b.pathname));
+    if (!page.hasMore || !page.cursor) return files;
     cursor = page.cursor;
   }
 }
+
+/**
+ * Deletes everything and looks again until nothing is left. The manifest goes first: a step that is still
+ * running finds it missing after it writes, and clears up after itself.
+ */
+export async function deleteSession(id: string): Promise<number> {
+  let removed = 0;
+  for (let pass = 0; pass < 5; pass++) {
+    const files = await filesOf(id), manifest = paths.manifest(id);
+    if (files.length === 0) return removed;
+    if (files.includes(manifest)) await del(manifest);
+    const rest = files.filter((f) => f !== manifest);
+    if (rest.length > 0) await del(rest);
+    removed += files.length;
+    if (pass > 0) await new Promise((r) => setTimeout(r, 400 * pass));
+  }
+  throw new Error("Some files of a session are still there after deleting it");
+}
+
+/** Whether the session was deleted while a step was still writing to it. */
+export const wasDeleted = async (id: string) => !(await exists(paths.manifest(id)));
 
 export type Lookup = { state: "ok"; manifest: Manifest } | { state: "missing" } | { state: "gone" };
 

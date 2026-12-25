@@ -1,7 +1,7 @@
-import { BlobError, BlobPreconditionFailedError } from "@vercel/blob";
+import { BlobError, BlobPreconditionFailedError, del } from "@vercel/blob";
 import { fail, failWith, ok } from "@/lib/server/respond";
 import { progressSchema, sessionSchema } from "@/lib/server/schema";
-import { openSession, paths, readJson, readVersioned, writeIfUnchanged } from "@/lib/server/store";
+import { openSession, paths, readJson, readVersioned, wasDeleted, writeIfUnchanged } from "@/lib/server/store";
 import { fits, merge } from "@/lib/session/progress";
 import type { SpanKind } from "@/lib/types";
 
@@ -39,6 +39,10 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/ses
       const progress = merge(stored?.value ?? {}, body.data);
       try {
         await writeIfUnchanged(paths.progress(id), progress, stored?.etag ?? null);
+        if (await wasDeleted(id)) {
+          await del(paths.progress(id));
+          return fail({ error: "gone" });
+        }
         return ok({ progress });
       } catch (error) {
         // Somebody else saved first. Read theirs and add these on top of it.
