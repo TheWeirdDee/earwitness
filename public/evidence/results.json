@@ -1,0 +1,902 @@
+{
+ "commit": "29a011fa882b9ea48bf671ccfd09e1e048242e4d",
+ "date": "2026-12-25T15:11:59.731Z",
+ "models": {
+  "a": "OpenAI Whisper large-v2",
+  "b": "Deepgram Nova-3",
+  "vad": "Silero VAD",
+  "sorter": "openai/gpt-oss-20b"
+ },
+ "accented": {
+  "clips": 186,
+  "speakers": 31,
+  "seconds": 1414.5441875,
+  "flaggedSeconds": 262.4996875,
+  "errors": 165,
+  "caught": 102,
+  "a": {
+   "errors": 165,
+   "words": 2440
+  },
+  "b": {
+   "errors": 164,
+   "words": 2440
+  },
+  "settled": {
+   "errors": 63,
+   "words": 2440
+  },
+  "disputes": 96,
+  "trivial": 5,
+  "trivialHidingErrors": 2,
+  "untagged": 0,
+  "perSpeaker": [
+   {
+    "speaker": "ngf_00295",
+    "clips": 6,
+    "seconds": 36.464,
+    "flaggedSeconds": 5.359999999999996,
+    "words": 52,
+    "errors": 2,
+    "caught": 2
+   },
+   {
+    "speaker": "ngf_00610",
+    "clips": 6,
+    "seconds": 58.1386875,
+    "flaggedSeconds": 16.35,
+    "words": 126,
+    "errors": 14,
+    "caught": 5
+   },
+   {
+    "speaker": "ngf_01208",
+    "clips": 6,
+    "seconds": 32.4533125,
+    "flaggedSeconds": 2.4800000000000004,
+    "words": 57,
+    "errors": 1,
+    "caught": 1
+   },
+   {
+    "speaker": "ngf_01523",
+    "clips": 6,
+    "seconds": 50.629375,
+    "flaggedSeconds": 11.235,
+    "words": 89,
+    "errors": 5,
+    "caught": 3
+   },
+   {
+    "speaker": "ngf_02121",
+    "clips": 6,
+    "seconds": 64.0266875,
+    "flaggedSeconds": 19.110000000000014,
+    "words": 111,
+    "errors": 24,
+    "caught": 21
+   },
+   {
+    "speaker": "ngf_02436",
+    "clips": 6,
+    "seconds": 47.3865625,
+    "flaggedSeconds": 16.9,
+    "words": 105,
+    "errors": 7,
+    "caught": 6
+   },
+   {
+    "speaker": "ngf_02484",
+    "clips": 6,
+    "seconds": 49.605375,
+    "flaggedSeconds": 19.279999999999994,
+    "words": 70,
+    "errors": 13,
+    "caught": 8
+   },
+   {
+    "speaker": "ngf_03349",
+    "clips": 6,
+    "seconds": 44.997375,
+    "flaggedSeconds": 5.112000000000002,
+    "words": 73,
+    "errors": 5,
+    "caught": 2
+   },
+   {
+    "speaker": "ngf_03397",
+    "clips": 6,
+    "seconds": 46.7040625,
+    "flaggedSeconds": 7.5,
+    "words": 75,
+    "errors": 5,
+    "caught": 1
+   },
+   {
+    "speaker": "ngf_04310",
+    "clips": 6,
+    "seconds": 49.6906875,
+    "flaggedSeconds": 10.980000000000004,
+    "words": 85,
+    "errors": 3,
+    "caught": 0
+   },
+   {
+    "speaker": "ngf_05223",
+    "clips": 6,
+    "seconds": 52.7626875,
+    "flaggedSeconds": 5.185000000000002,
+    "words": 92,
+    "errors": 2,
+    "caught": 0
+   },
+   {
+    "speaker": "ngf_06136",
+    "clips": 6,
+    "seconds": 40.3039375,
+    "flaggedSeconds": 10.559999999999995,
+    "words": 68,
+    "errors": 4,
+    "caught": 3
+   },
+   {
+    "speaker": "ngf_07049",
+    "clips": 6,
+    "seconds": 38.5973125,
+    "flaggedSeconds": 12.075000000000003,
+    "words": 69,
+    "errors": 8,
+    "caught": 5
+   },
+   {
+    "speaker": "ngf_07508",
+    "clips": 6,
+    "seconds": 52.5066875,
+    "flaggedSeconds": 11.57500000000001,
+    "words": 115,
+    "errors": 6,
+    "caught": 6
+   },
+   {
+    "speaker": "ngf_08421",
+    "clips": 6,
+    "seconds": 41.242625,
+    "flaggedSeconds": 11.195,
+    "words": 69,
+    "errors": 4,
+    "caught": 3
+   },
+   {
+    "speaker": "ngf_09334",
+    "clips": 6,
+    "seconds": 40.901375,
+    "flaggedSeconds": 17.189000000000007,
+    "words": 63,
+    "errors": 13,
+    "caught": 6
+   },
+   {
+    "speaker": "ngf_12484",
+    "clips": 6,
+    "seconds": 37.4880625,
+    "flaggedSeconds": 4.705000000000002,
+    "words": 71,
+    "errors": 0,
+    "caught": 0
+   },
+   {
+    "speaker": "ngf_13397",
+    "clips": 6,
+    "seconds": 55.2373125,
+    "flaggedSeconds": 3.18,
+    "words": 102,
+    "errors": 1,
+    "caught": 1
+   },
+   {
+    "speaker": "ngf_15223",
+    "clips": 6,
+    "seconds": 41.9253125,
+    "flaggedSeconds": 2.5599999999999987,
+    "words": 62,
+    "errors": 0,
+    "caught": 0
+   },
+   {
+    "speaker": "ngm_01523",
+    "clips": 6,
+    "seconds": 46.1066875,
+    "flaggedSeconds": 7.741687499999998,
+    "words": 64,
+    "errors": 5,
+    "caught": 4
+   },
+   {
+    "speaker": "ngm_02436",
+    "clips": 6,
+    "seconds": 54.6400625,
+    "flaggedSeconds": 4.914999999999999,
+    "words": 69,
+    "errors": 6,
+    "caught": 4
+   },
+   {
+    "speaker": "ngm_02484",
+    "clips": 6,
+    "seconds": 46.448,
+    "flaggedSeconds": 5.165000000000006,
+    "words": 98,
+    "errors": 5,
+    "caught": 1
+   },
+   {
+    "speaker": "ngm_03349",
+    "clips": 6,
+    "seconds": 37.8293125,
+    "flaggedSeconds": 13.579999999999998,
+    "words": 58,
+    "errors": 7,
+    "caught": 6
+   },
+   {
+    "speaker": "ngm_03397",
+    "clips": 6,
+    "seconds": 49.776,
+    "flaggedSeconds": 2.3249999999999993,
+    "words": 83,
+    "errors": 0,
+    "caught": 0
+   },
+   {
+    "speaker": "ngm_07049",
+    "clips": 6,
+    "seconds": 39.194625,
+    "flaggedSeconds": 2.880000000000001,
+    "words": 82,
+    "errors": 0,
+    "caught": 0
+   },
+   {
+    "speaker": "ngm_07508",
+    "clips": 6,
+    "seconds": 37.402625,
+    "flaggedSeconds": 11.13199999999999,
+    "words": 64,
+    "errors": 7,
+    "caught": 6
+   },
+   {
+    "speaker": "ngm_08784",
+    "clips": 6,
+    "seconds": 52.1653125,
+    "flaggedSeconds": 7.175000000000004,
+    "words": 90,
+    "errors": 4,
+    "caught": 1
+   },
+   {
+    "speaker": "ngm_09334",
+    "clips": 6,
+    "seconds": 58.565375,
+    "flaggedSeconds": 5.695,
+    "words": 80,
+    "errors": 6,
+    "caught": 2
+   },
+   {
+    "speaker": "ngm_09697",
+    "clips": 6,
+    "seconds": 42.0106875,
+    "flaggedSeconds": 5.440000000000001,
+    "words": 70,
+    "errors": 4,
+    "caught": 2
+   },
+   {
+    "speaker": "ngm_12484",
+    "clips": 6,
+    "seconds": 33.306625,
+    "flaggedSeconds": 0,
+    "words": 54,
+    "errors": 0,
+    "caught": 0
+   },
+   {
+    "speaker": "ngm_14310",
+    "clips": 6,
+    "seconds": 36.0374375,
+    "flaggedSeconds": 3.919999999999998,
+    "words": 74,
+    "errors": 4,
+    "caught": 3
+   }
+  ],
+  "misses": [
+   {
+    "clip": "ngf_00610_00004424916",
+    "at": 3.12,
+    "reference": "air",
+    "a": "",
+    "b": "to",
+    "kind": "missing"
+   },
+   {
+    "clip": "ngf_00610_00004424916",
+    "at": 3.12,
+    "reference": "borne",
+    "a": "airborne",
+    "b": "to airborne",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_00610_00122793248",
+    "at": 2.056000000000001,
+    "reference": "shawns",
+    "a": "seans",
+    "b": "uses Sean's",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_00610_00122793248",
+    "at": 2.3560000000000016,
+    "reference": "recordings",
+    "a": "voice",
+    "b": "Sean's voice to",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_00610_00327555494",
+    "at": 3.7079999999999984,
+    "reference": "okparabe",
+    "a": "okbarabe",
+    "b": "Okbarabe,",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_00610_00327555494",
+    "at": 6.347999999999999,
+    "reference": "warri",
+    "a": "bori",
+    "b": "Bori,",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_00610_00327555494",
+    "at": 7.067999999999998,
+    "reference": "sapele",
+    "a": "saple",
+    "b": "Bori, Saple,",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_00610_00329245069",
+    "at": 3.6000000000000014,
+    "reference": "brighton",
+    "a": "britain",
+    "b": "to Britain",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_00610_00329245069",
+    "at": 5.359999999999999,
+    "reference": "start",
+    "a": "starts",
+    "b": "nineteen starts at",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_01523_00088089390",
+    "at": 0.815937500000004,
+    "reference": "turned",
+    "a": "turn",
+    "b": "Turn to",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_01523_00088089390",
+    "at": 6.215937500000003,
+    "reference": "breen",
+    "a": "brin",
+    "b": "the Brin",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02121_00126306897",
+    "at": 3.48,
+    "reference": "rents",
+    "a": "rent",
+    "b": "pure rent led",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02121_00209627835",
+    "at": 1.7186875000000015,
+    "reference": "annang",
+    "a": "ana",
+    "b": "the Ana language",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02121_00248469217",
+    "at": 3.4000020000000006,
+    "reference": "warner",
+    "a": "wana",
+    "b": "eight, Wana offered",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02436_00043676940",
+    "at": 1.22,
+    "reference": "evidenced",
+    "a": "evidence",
+    "b": "the evidence passages",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02484_00062958016",
+    "at": 1.12,
+    "reference": "plateau",
+    "a": "plate",
+    "b": "The plate was",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02484_00067672131",
+    "at": 1.237312499999999,
+    "reference": "balangu",
+    "a": "balango",
+    "b": "Balango",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02484_00111461678",
+    "at": 3.3359375,
+    "reference": "foiled",
+    "a": "fall",
+    "b": "it's fall due",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02484_00111461678",
+    "at": 3.6759375,
+    "reference": "you",
+    "a": "due",
+    "b": "fall due again,",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_02484_00151810372",
+    "at": 2.6826250000000016,
+    "reference": "herrick",
+    "a": "eric",
+    "b": "Eric found",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_03349_00214334836",
+    "at": 1.0159374999999997,
+    "reference": "or",
+    "a": "",
+    "b": "One more",
+    "kind": "missing"
+   },
+   {
+    "clip": "ngf_03349_00214334836",
+    "at": 2.0759374999999984,
+    "reference": "behaves",
+    "a": "behave",
+    "b": "behave poorly",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_03349_00214334836",
+    "at": 8.115937499999998,
+    "reference": "input",
+    "a": "imputes",
+    "b": "imputes.",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_03397_00019049241",
+    "at": 5.02,
+    "reference": "okro",
+    "a": "okra",
+    "b": "okra.",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_03397_00100240636",
+    "at": 3.5093125,
+    "reference": "clot",
+    "a": "cloth",
+    "b": "contain cloth activator",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_03397_00100240636",
+    "at": 4.5093125,
+    "reference": "but",
+    "a": "with",
+    "b": "with no",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_03397_00158219012",
+    "at": 3.350622999999999,
+    "reference": "four",
+    "a": "five",
+    "b": "and five minutes",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_04310_00065298831",
+    "at": 1.6346249999999998,
+    "reference": "urhobo",
+    "a": "robo",
+    "b": "Robo indigenous",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_04310_00065298831",
+    "at": 3.734624,
+    "reference": "ovie",
+    "a": "ova",
+    "b": "an OVA with",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_04310_00077883988",
+    "at": 4.0213125000000005,
+    "reference": "",
+    "a": "to",
+    "b": "talk to to",
+    "kind": "added"
+   },
+   {
+    "clip": "ngf_05223_00008599721",
+    "at": 7.12,
+    "reference": "was",
+    "a": "were",
+    "b": "raids were",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_05223_00026246714",
+    "at": 6.5666875000000005,
+    "reference": "ségou",
+    "a": "sego",
+    "b": "Sego and",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_06136_00022207375",
+    "at": 1.0346874999999986,
+    "reference": "gongola",
+    "a": "gungola",
+    "b": "The Gungola",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_07049_00036977238",
+    "at": 1.0493124999999992,
+    "reference": "assistant",
+    "a": "assistants",
+    "b": "your assistant's",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_07049_00043859375",
+    "at": 4.574624999999999,
+    "reference": "bayelsa",
+    "a": "bayosa",
+    "b": "in Bayosa.",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_07049_00094239279",
+    "at": 6.5933125,
+    "reference": "burnt",
+    "a": "burned",
+    "b": "either burned for",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_08421_00143491590",
+    "at": 3.122687499999998,
+    "reference": "isapa",
+    "a": "isakba",
+    "b": "variety Isakba.",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_09334_00074082708",
+    "at": 3.5773124999999997,
+    "reference": "ridged",
+    "a": "rigid",
+    "b": "a rigid",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_09334_00304500500",
+    "at": 0.7880000000000003,
+    "reference": "ekuru",
+    "a": "ekuri",
+    "b": "Ekuri",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_09334_00522283226",
+    "at": 4.017312499999999,
+    "reference": "",
+    "a": "especially",
+    "b": "especially",
+    "kind": "added"
+   },
+   {
+    "clip": "ngf_09334_00522283226",
+    "at": 4.617312499999997,
+    "reference": "",
+    "a": "across",
+    "b": "especially across",
+    "kind": "added"
+   },
+   {
+    "clip": "ngf_09334_00543832317",
+    "at": 1.734624999999994,
+    "reference": "",
+    "a": "your",
+    "b": "your",
+    "kind": "added"
+   },
+   {
+    "clip": "ngf_09334_00543832317",
+    "at": 1.9146249999999938,
+    "reference": "geolocation",
+    "a": "location",
+    "b": "your location.",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngf_09334_00543832317",
+    "at": 4.154624999999996,
+    "reference": "",
+    "a": "the",
+    "b": "in the settings.",
+    "kind": "added"
+   },
+   {
+    "clip": "ngm_01523_00211926042",
+    "at": 1.0626864999999999,
+    "reference": "ok",
+    "a": "okay",
+    "b": "Okay.",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_02436_00166804918",
+    "at": 1.5306875000000009,
+    "reference": "ukpabi",
+    "a": "upabi",
+    "b": "Ebene Upabi",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_02436_00251296246",
+    "at": 0.8866250000000022,
+    "reference": "dhoni",
+    "a": "donnie",
+    "b": "Donnie was",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_02484_00044253693",
+    "at": 1.68,
+    "reference": "sélingué",
+    "a": "selunge",
+    "b": "the Selunge",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_02484_00044253693",
+    "at": 3.12,
+    "reference": "sankarani",
+    "a": "sankari",
+    "b": "the Sankari",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_02484_00142827489",
+    "at": 2.315999999999999,
+    "reference": "air",
+    "a": "",
+    "b": "the",
+    "kind": "missing"
+   },
+   {
+    "clip": "ngm_02484_00142827489",
+    "at": 2.315999999999999,
+    "reference": "fare",
+    "a": "airfare",
+    "b": "the airfare",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_03349_00113995369",
+    "at": 5.9573125000000005,
+    "reference": "fill",
+    "a": "landfill",
+    "b": "landfill.",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_07508_00051370097",
+    "at": 3.6746874999999974,
+    "reference": "the",
+    "a": "general",
+    "b": "general title",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_08784_00044173212",
+    "at": 1.4066872000000004,
+    "reference": "barred",
+    "a": "bad",
+    "b": "Bad hawks",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_08784_00115058421",
+    "at": 4.069375000000001,
+    "reference": "storeyed",
+    "a": "storied",
+    "b": "bay, two storied",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_08784_00132060597",
+    "at": 4.925374999999999,
+    "reference": "he",
+    "a": "it",
+    "b": "took it felt",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_09334_00045961263",
+    "at": 1.7893124999999994,
+    "reference": "ijaw",
+    "a": "people",
+    "b": "Ijaw people are",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_09334_00045961263",
+    "at": 2.0893125,
+    "reference": "peopleare",
+    "a": "are",
+    "b": "people are",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_09334_00045961263",
+    "at": 3.0693114999999995,
+    "reference": "peoples",
+    "a": "people",
+    "b": "of people",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_09334_00049139131",
+    "at": 6.7386240000000015,
+    "reference": "audiences",
+    "a": "audience",
+    "b": "general audience.",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_09697_00020381942",
+    "at": 1.16,
+    "reference": "ukwuani",
+    "a": "ukwani",
+    "b": "The Ukwani",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_09697_00098491703",
+    "at": 2.4053124999999973,
+    "reference": "burrowing",
+    "a": "brewing",
+    "b": "a brewing",
+    "kind": "substituted"
+   },
+   {
+    "clip": "ngm_14310_00029359651",
+    "at": 3.0813125,
+    "reference": "would",
+    "a": "will",
+    "b": "there will be",
+    "kind": "substituted"
+   }
+  ]
+ },
+ "silence": {
+  "real": {
+   "source": "Interview of Blossom Ozurumba",
+   "minutes": 58.36722604166666,
+   "stretches": 27,
+   "silentSeconds": 111.30800000000045,
+   "invented": [
+    {
+     "at": 1165.23,
+     "by": "a",
+     "text": "eggs,",
+     "level": -71
+    },
+    {
+     "at": 1395.18,
+     "by": "a",
+     "text": "I'm going to call on the speaker.",
+     "level": -69
+    },
+    {
+     "at": 1512.06,
+     "by": "a",
+     "text": "Hello.",
+     "level": -68
+    },
+    {
+     "at": 3068.53,
+     "by": "a",
+     "text": "Lisa.",
+     "level": -70
+    },
+    {
+     "at": 3495.06,
+     "by": "a",
+     "text": "you",
+     "level": -100
+    }
+   ]
+  },
+  "constructed": {
+   "recordings": 10,
+   "silentSeconds": 100,
+   "wordsA": 0,
+   "wordsB": 0,
+   "wordsFlagged": 0
+  },
+  "quiet": {
+   "recordings": 10,
+   "quieterBy": 25,
+   "words": 829,
+   "falseAlarms": 1
+  }
+ },
+ "runs": {
+  "long": {
+   "minutes": 58.36722604166666,
+   "stages": [
+    {
+     "name": "uploaded",
+     "at": "105 s"
+    },
+    {
+     "name": "prepared",
+     "at": "186 s"
+    },
+    {
+     "name": "listened to 12 parts",
+     "at": "258 s"
+    },
+    {
+     "name": "compared",
+     "at": "268 s"
+    }
+   ]
+  },
+  "refusal": {
+   "removed": "b",
+   "answer": "Recogniser B: unauthorised (401)",
+   "compared": false
+  }
+ }
+}
