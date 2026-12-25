@@ -189,9 +189,8 @@ function level(file: string, from: number, to: number): number {
   return Math.round(10 * Math.log10(sum / Math.max(1, pcm.length / 2) + 1e-10));
 }
 
-const demo = JSON.parse(readFileSync("public/demo/long/session.json", "utf8")) as { session: Session };
-const raw = JSON.parse(readFileSync("internal/demo/long2/session.json", "utf8")) as { timings: Record<string, string> };
-const { session } = demo, SILENT_LEVEL = -50, LONG_PAUSE = 2;
+const { session, timings } = JSON.parse(readFileSync("public/demo/long/session.json", "utf8")) as { session: Session; timings: Record<string, string> };
+const SILENT_LEVEL = -50, LONG_PAUSE = 2;
 const pauses = session.speech.slice(1).map((s, i) => ({ start: session.speech[i]?.end ?? 0, end: s.start })).filter((p) => p.end - p.start >= LONG_PAUSE);
 const invented = session.spans.filter((s) => s.kind === "no_speech").flatMap((s) => {
   const loud = level("public/demo/long/audio.m4a", s.start, s.end);
@@ -215,7 +214,7 @@ const results: Evidence = evidenceSchema.parse({
     },
     constructed, quiet,
   },
-  runs: { long: { minutes: session.durationSeconds / 60, stages: Object.entries(raw.timings).map(([name, at]) => ({ name, at })) }, refusal },
+  runs: { long: { minutes: session.durationSeconds / 60, stages: Object.entries(timings).map(([name, at]) => ({ name, at })) }, refusal },
 } satisfies Evidence);
 mkdirSync("public/evidence", { recursive: true });
 writeFileSync("public/evidence/results.json", JSON.stringify(results, null, 1));

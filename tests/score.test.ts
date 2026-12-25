@@ -18,6 +18,9 @@ describe("scoring against the human transcript", () => {
       { kind: "added", reference: "", draft: "again", from: 7, to: 7.8 },
     ]);
   });
+  it("reads British and American spelling, and accents, as the same word", () => {
+    expect(score("the colour of the centre in Ségou", say("the color of the center in Segou"), 0, 9).errors).toEqual([]);
+  });
   it("counts every word of a clip the draft left out", () => {
     expect(score("one more thing", [], 2, 5).errors).toHaveLength(3);
   });
