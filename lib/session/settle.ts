@@ -5,18 +5,19 @@ export const PARAGRAPH_GAP = 1.2;
 
 export const textOf = (words: readonly Word[]) => words.map((w) => w.text).join(" ");
 
-/** Seconds covered by these spans with a second of padding each side, overlaps counted once. */
-export function coveredSeconds(spans: ReadonlyArray<Pick<Span, "start" | "end">>, duration: number, pad = PAD): number {
-  let total = 0, reach = 0;
+/** The stretches these spans cover with a second of padding each side, joined where they meet. */
+export function coveredRegions(spans: ReadonlyArray<Pick<Span, "start" | "end">>, duration: number, pad = PAD): Array<{ start: number; end: number }> {
+  const out: Array<{ start: number; end: number }> = [];
   for (const s of [...spans].sort((x, y) => x.start - y.start)) {
-    const from = Math.max(reach, s.start - pad, 0), to = Math.min(duration, s.end + pad);
-    if (to > from) {
-      total += to - from;
-      reach = to;
-    }
+    const start = Math.max(0, s.start - pad), end = Math.min(duration, s.end + pad), last = out.at(-1);
+    if (last && start <= last.end) last.end = Math.max(last.end, end);
+    else if (end > start) out.push({ start, end });
   }
-  return total;
+  return out;
 }
+
+export const coveredSeconds = (spans: ReadonlyArray<Pick<Span, "start" | "end">>, duration: number, pad = PAD) =>
+  coveredRegions(spans, duration, pad).reduce((n, r) => n + r.end - r.start, 0);
 
 /** The words a decision leaves in the transcript. Null means the span is unsettled. */
 export function settledText(span: Span): string | null {

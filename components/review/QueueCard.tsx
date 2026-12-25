@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { review } from "@/content/copy";
 import { align } from "@/lib/align/align";
 import { clock } from "@/lib/format";
+import { shortName } from "@/lib/session/names";
 import { textOf } from "@/lib/session/settle";
 import type { Decision, Session, Span, Word } from "@/lib/types";
 import type { Player } from "./usePlayer";
@@ -12,10 +13,6 @@ import { Wave } from "./Wave";
 
 /** Eight words of agreed context, three of them on a phone. */
 const CONTEXT = 8, NEAR = 3;
-
-export function shortName(recogniser: string): string {
-  return ["Whisper", "Nova-3", "Parakeet"].find((name) => recogniser.includes(name)) ?? recogniser;
-}
 
 /** The two readings with only their differing words in red. */
 export function Reading({ words, against, side }: { words: Word[]; against: Word[]; side: "a" | "b" }) {
