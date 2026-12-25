@@ -43,12 +43,11 @@
   }
 }
 
-/* The same tokens, turned dark: the whole home page, and the header, footer and title band of every other page. */
+/* The home page. The same tokens, turned dark, so every shared part follows. */
 html:has(.night) {
   background: #101116;
 }
-body:has(.night),
-.dusk {
+body:has(.night) {
   --color-paper: #101116;
   --color-sheet: #181a20;
   --color-ink: #f6f4ef;
@@ -81,7 +80,7 @@ body:has(.app) > footer {
 
 @utility wide {
   width: 100%;
-  max-width: 84rem;
+  max-width: 102rem;
   margin-inline: auto;
   padding-inline: clamp(1.25rem, 3.4vw, 3rem);
 }
@@ -119,6 +118,26 @@ body:has(.app) > footer {
   }
 }
 
+/* The drawings: sound that breathes, and pen lines that are written as they come into view. */
+.beat {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.draw {
+  stroke-dasharray: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .beat {
+    animation: beat 2.2s ease-in-out infinite alternate;
+  }
+  @supports (animation-timeline: view()) {
+    .draw {
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 70% cover 45%;
+    }
+  }
+}
 /* The sentence in the hero, lit up to the moment being heard. --p runs from 0 to 1 with the sound. */
 .heard {
   clip-path: inset(0 calc((1 - var(--p, 1)) * 100%) 0 0);
@@ -133,6 +152,33 @@ body:has(.app) > footer {
 @keyframes late {
   from {
     opacity: 0;
+  }
+}
+@keyframes beat {
+  from { transform: scaleY(0.72); }
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+
+/* On a laptop the home page moves in stops: each section fills the window and the scroll settles on it. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  html:has(.night) {
+    scroll-snap-type: y proximity;
+  }
+}
+@media (min-width: 64rem) {
+  html:has(.night) {
+    scroll-padding-top: 4.5rem;
+  }
+  .stop {
+    min-height: min(100svh - 4.5rem, 60rem);
+    scroll-snap-align: start;
+    display: grid;
+    align-content: center;
+  }
+  .rest {
+    scroll-snap-align: start;
   }
 }
 

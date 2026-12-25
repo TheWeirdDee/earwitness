@@ -1,21 +1,16 @@
 import type { ReactNode } from "react";
-import { Glide } from "../motion/Glide";
-import { Field, type fields } from "../site/Field";
 
-/** The top of a reading page: its claim over the sound of a real recording, or beside a figure of its own. */
-export function Page({ title, lead, sound, art, children }: { title: string; lead: string; sound: keyof typeof fields; art?: ReactNode; children: ReactNode }) {
+/** The top of a reading page: the claim on one side, a drawing on the other, no empty half. */
+export function Page({ title, lead, art, children }: { title: string; lead: string; art: ReactNode; children: ReactNode }) {
   return (
     <>
-      <Glide />
-      <header className="dusk relative overflow-hidden">
-        <div aria-hidden data-drift className={`absolute inset-y-0 right-0 left-0 lg:left-[38%] ${art ? "opacity-25" : "max-lg:opacity-45"}`}><Field of={sound} first className="h-full w-full max-lg:object-cover" /></div>
-        <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-paper from-[38%] to-paper/0 to-[72%] max-lg:from-paper/60 max-lg:to-paper/40" />
-        <div className={`wide relative py-12 lg:py-16 ${art ? "grid items-center gap-x-14 gap-y-9 lg:grid-cols-[6fr_5fr] lg:py-14" : ""}`}>
+      <header className="border-b border-ink/12">
+        <div className="wide grid items-center gap-x-14 gap-y-8 py-10 lg:grid-cols-[6fr_5fr] lg:py-12">
           <div>
-            <h1 className="claim max-w-[14ch] text-[clamp(2.5rem,5.1vw,4.6rem)]">{title}</h1>
-            <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-ink/85">{lead}</p>
+            <h1 className="claim text-[clamp(2.7rem,6.2vw,6.25rem)]">{title}</h1>
+            <p className="mt-5 max-w-[50ch] text-lg leading-relaxed text-pencil sm:text-xl">{lead}</p>
           </div>
-          {art && <div className="min-w-0">{art}</div>}
+          <div className="min-w-0">{art}</div>
         </div>
       </header>
       {children}
@@ -28,7 +23,7 @@ export function Across({ title, line, id, aside, tone = "paper", children }: { t
   return (
     <section id={id} aria-label={title} className={`scroll-mt-20 border-b border-ink/12 last-of-type:border-b-0 ${tone === "sheet" ? "bg-sheet" : ""}`}>
       <div className="wide py-11 lg:py-14">
-        <div data-rise className="mb-8 grid items-end gap-x-14 gap-y-5 lg:grid-cols-[1fr_auto]">
+        <div className="mb-8 grid items-end gap-x-14 gap-y-5 lg:grid-cols-[1fr_auto]">
           <div>
             <h2 className="claim text-[clamp(1.9rem,3.4vw,3.6rem)] !leading-[1.06]">{title}</h2>
             {line && <p className="mt-3 max-w-[74ch] text-lg leading-relaxed text-pencil">{line}</p>}

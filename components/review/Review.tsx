@@ -7,6 +7,7 @@ import { review } from "@/content/copy";
 import { clock, spoken } from "@/lib/format";
 import { countSession, coveredSeconds, PAD, timeline } from "@/lib/session/settle";
 import type { Progress, Session, Span } from "@/lib/types";
+import { Signature } from "../art/Art";
 import { Bar } from "../site/Bar";
 import { outline } from "../site/styles";
 import { Find } from "./Find";
@@ -297,6 +298,7 @@ function Finished({ session, exportAction, onUndo, onLookBack }: { session: Sess
         <button type="button" onClick={onLookBack} className={outline}>{review.lookBack}</button>
         {onUndo && <button type="button" onClick={onUndo} className={outline}>{review.undo}</button>}
       </div>
+      <Signature className="hidden w-full pt-4 lg:block" />
     </div>
   );
 }

@@ -1,9 +1,9 @@
-"""Draws the site's pictures: spectrograms of the example recordings, in the site's colours.
+"""Draws the picture behind the opening of the home page: a spectrogram of the sentence it plays, in the site's colours.
 
 Time runs left to right, low sounds are at the bottom, and louder is brighter. Nothing is added or painted in.
 Run: python scripts/pictures.py   (needs numpy and Pillow)
 """
-import json, subprocess, sys
+import subprocess, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -42,10 +42,4 @@ def draw(out: str, name: str, start: float, end: float, columns: int, size: tupl
 
 
 if __name__ == "__main__":
-    close = json.loads((ROOT / "content/sound.json").read_text())
     draw("sentence", "phone", 203.1, 206.97, 420, (1680, 720), rows=190)
-    draw("pause", "pause", close["pause"]["from"], close["pause"]["to"], 520, (1680, 600), rows=170)
-    draw("phone", "phone", 0, 261, 760, (1680, 420), rows=120)
-    draw("long", "long", 0, 3502, 900, (1800, 420), rows=110)
-    for out, start, end in (("moment-1", 67.4, 71.6), ("moment-2", 95.4, 99.2), ("moment-3", 131, 135)):
-        draw(out, "phone", start, end, 260, (900, 300), rows=130)

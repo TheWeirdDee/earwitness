@@ -33,7 +33,7 @@ export function Header() {
   }, [open]);
 
   return (
-    <header className="dusk sticky top-0 z-40 border-b border-ink/10">
+    <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-ink focus:p-3 focus:text-paper">{nav.skip}</a>
       <div ref={box} className="wide flex h-[4.5rem] items-center justify-between gap-2 sm:gap-4">
         <Link href="/" className="flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-[-0.02em]"><Mark /><span className="max-[22rem]:sr-only">{nav.home}</span></Link>

@@ -74,17 +74,14 @@ export const landing = {
   problem: {
     label: "The problem",
     claim: "Both versions read fine. Only the recording knows.",
-    line: "Nothing in a finished transcript tells you to doubt it. These three are from one real phone interview. Play one and judge.",
-    picture: (time: string) => `The sound at ${time}, drawn as a spectrogram. The outlined part is where the models differ.`,
+    line: "Nothing in a finished transcript tells you to doubt it. These are from one real phone interview. Play one and judge.",
     play: (time: string) => `Play the moment at ${time}`,
     stop: "Stop",
   },
   how: {
     label: "How it works",
     claim: "Two transcripts in. You decide what needs correcting.",
-    line: "Every picture here is drawn from a real recording and what the models wrote.",
     docs: "Read the technical docs",
-    chosen: "You press 2",
     steps: [
       { name: "Add the recording", line: "Upload a file or record in the browser. No account." },
       { name: "Two models listen separately", line: "Whisper and Nova-3 come from different companies. Neither sees what the other wrote. Both run at Deepgram." },
@@ -105,14 +102,12 @@ export const landing = {
     wrote: (name: string) => `${name} wrote`,
     removed: "Removed by you, and saved in the full example",
     open: "Open this recording",
-    picture: "Twelve seconds of sound drawn as a spectrogram: speech, then a long empty stretch, then speech.",
   },
   review: {
     label: "The review",
     claim: "Go straight to the parts in doubt.",
     line: "Every flag is marked on the recording and in the text. Press a key to replay, choose or correct.",
     alt: "The review screen: a transcript with marked words on the left, and the two readings of one word with play and keep buttons on the right.",
-    caption: "The live review workspace. Open it.",
     of: (part: string, all: string) => `${part} of ${all}`,
     noisy: "A bad phone line means more flags. This one needs more than half heard again.",
   },
@@ -126,8 +121,7 @@ export const landing = {
     missed: (n: number) => `${n} missed`,
     flagged: (t: string) => `${t} flagged`,
     rest: (t: string) => `${t} not flagged`,
-    cells: (caught: number, missed: number) => `${caught + missed} squares, one for each error in the draft. ${caught} were inside a flag and ${missed} were missed.`,
-    cellsTitle: (all: number) => `All ${all} errors in the draft, one square each`,
+    tally: (caught: number, missed: number) => `${caught + missed} errors drawn as tally marks. ${caught} were inside a flag and ${missed} were missed.`,
     rate: "Wrong words per 100",
     rows: { a: "Whisper alone", b: "Nova-3 alone", settled: "Best case, if every flag were fixed correctly" },
     ideal: "The best case is an estimate worked out by code. No person has done it, and nobody has been timed.",
@@ -435,6 +429,7 @@ export const local = {
 
 export const evidence = {
   title: "Evidence",
+  tally: "Every error in the draft, counted in fives",
   lead: (clips: number, speakers: number, minutes: string) =>
     `${clips} clips of Nigerian English, ${speakers} speakers, ${minutes} minutes. People had already written down what each one says, so we could count every mistake.`,
   
@@ -607,8 +602,6 @@ export const docs = {
   },
   creditsTitle: "Credits and licences",
   credits: [
-    { name: "GSAP", use: "Motion on the reading pages", licence: "Standard no-charge", href: "https://gsap.com/standard-license" },
-    { name: "Lenis, darkroom.engineering", use: "Smooth scrolling on the reading pages", licence: "MIT", href: "https://github.com/darkroomengineering/lenis" },
     { name: "Whisper large-v2, OpenAI", use: "The first transcript, run by Deepgram", licence: "MIT", href: "https://github.com/openai/whisper" },
     { name: "Nova-3, Deepgram", use: "The second transcript", licence: "Commercial API", href: "https://deepgram.com" },
     { name: "gpt-oss-20b, OpenAI", use: "Orders the list, run by Groq", licence: "Apache 2.0", href: "https://huggingface.co/openai/gpt-oss-20b" },

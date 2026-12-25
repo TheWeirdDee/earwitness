@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { KeyOfSound, Unplugged } from "@/components/art/Art";
 import { Across, link, Page } from "@/components/docs/Prose";
 import { outline } from "@/components/site/styles";
 import { privacy as copy } from "@/content/copy";
@@ -39,7 +40,7 @@ function Way({ there, back, sound }: { there: ReactNode; back: ReactNode; sound:
 
 export default function PrivacyPage() {
   return (
-    <Page title={copy.title} lead={copy.lead} sound="sentence">
+    <Page title={copy.title} lead={copy.lead} art={<KeyOfSound className="mx-auto w-full max-w-2xl" />}>
       <section aria-label={d.label} className="border-b border-ink/12 bg-sheet">
         <figure className="wide py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_10rem_minmax(0,1.25fr)_12rem_minmax(0,1.1fr)] lg:grid-rows-[minmax(8.5rem,1fr)_minmax(8.5rem,1fr)] lg:gap-y-5 lg:py-12">
           <div className="grid lg:row-span-2"><Stop {...d.you} /></div>
@@ -70,9 +71,12 @@ export default function PrivacyPage() {
       </Across>
 
       <section className="bg-sheet">
-        <div className="wide py-11 lg:py-14">
+        <div className="wide grid items-center gap-x-14 gap-y-10 py-11 lg:grid-cols-[4fr_9fr] lg:py-14">
+          <div className="max-lg:order-last"><Unplugged className="w-full max-w-md" /><Link href="/local" className={`${outline} mt-5`}>{copy.localLink}</Link></div>
+          <div>
             <ul className="grid gap-x-10 gap-y-7 md:grid-cols-3">{copy.notes.map((n) => <li key={n.name}><h2 className="text-[1.45rem] leading-tight font-medium tracking-[-0.02em]">{n.name}</h2><p className="mt-2.5 leading-relaxed text-pencil">{n.text}</p></li>)}</ul>
-            <p className="mt-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-ink/12 pt-5 text-[0.95rem] text-pencil"><span className="max-w-[80ch]">{copy.demos}</span><Link href="/local" className={`${outline} text-ink`}>{copy.localLink}</Link></p>
+            <p className="mt-8 border-t border-ink/12 pt-4 text-[0.95rem] text-pencil">{copy.demos}</p>
+          </div>
         </div>
       </section>
     </Page>

@@ -1,12 +1,7 @@
-import Image, { type StaticImageData } from "next/image";
-import long from "@/public/sound/long.webp";
-import pause from "@/public/sound/pause.webp";
-import phone from "@/public/sound/phone.webp";
+import Image from "next/image";
 import sentence from "@/public/sound/sentence.webp";
 
-export const fields = { long, pause, phone, sentence } satisfies Record<string, StaticImageData>;
-
-/** A spectrogram of one of the example recordings: time runs across, pitch runs up, louder is brighter. `pnpm pictures` draws them. */
-export function Field({ of, className = "", first = false, sizes = "100vw", alt = "" }: { of: keyof typeof fields; className?: string; first?: boolean; sizes?: string; alt?: string }) {
-  return <Image src={fields[of]} alt={alt} sizes={sizes} {...(first ? { preload: true } : {})} className={className} />;
+/** The sentence in the hero as a spectrogram: time runs across, pitch runs up, louder is brighter. `pnpm pictures` draws it. */
+export function Field({ className = "", first = false }: { className?: string; first?: boolean }) {
+  return <Image src={sentence} alt="" sizes="100vw" {...(first ? { preload: true } : {})} className={className} />;
 }

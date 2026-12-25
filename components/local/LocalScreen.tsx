@@ -2,12 +2,13 @@
 
 import { FileAudio, FileText, type Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { footer, landing, local, review } from "@/content/copy";
+import { footer, local, review } from "@/content/copy";
 import { baseName, saveFile } from "@/lib/client/files";
 import { decodePeaks, type Loaded } from "@/lib/client/sessions";
 import { spoken } from "@/lib/format";
 import { sessionSchema } from "@/lib/schema";
 import type { Session, Span } from "@/lib/types";
+import { Unplugged } from "../art/Art";
 import { Page } from "../docs/Prose";
 import { ExportPanel } from "../export/ExportPanel";
 import { Review } from "../review/Review";
@@ -60,7 +61,7 @@ function Picker({ label, accept, icon: Glyph, file, onPick }: { label: string; a
   );
 }
 
-export function LocalScreen({ run }: { run: string }) {
+export function LocalScreen() {
   const [json, setJson] = useState<File>();
   const [audio, setAudio] = useState<File>();
   const [problem, setProblem] = useState<string | null>(null);
@@ -141,12 +142,7 @@ export function LocalScreen({ run }: { run: string }) {
     );
   }
   return (
-    <Page title={local.title} lead={local.lead} sound="phone" art={(
-      <figure className="rounded-[1.25rem] border border-ink/15 bg-paper/90 p-5 sm:p-6">
-        <figcaption className="text-sm text-pencil">{landing.local.run}</figcaption>
-        <pre className="mt-3 font-mono text-[0.72rem] leading-[1.75] whitespace-pre-wrap sm:text-[0.78rem]">{run}</pre>
-      </figure>
-    )}>
+    <Page title={local.title} lead={local.lead} art={<Unplugged className="mx-auto w-full max-w-2xl" />}>
       <div className="bg-sheet">
       <div className="wide grid gap-x-16 gap-y-12 py-10 lg:grid-cols-2 lg:py-12">
         <section aria-labelledby="make" className="min-w-0">
