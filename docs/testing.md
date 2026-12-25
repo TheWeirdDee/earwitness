@@ -10,7 +10,7 @@ Last run on 25 December 2026. Every number here can be produced again with the c
 | Comparing, joining parts, silence, saving, limits, exports, the server steps | `pnpm test` | 196 passed |
 | The same comparing rules in Python, and the offline command | `cd local && uv run pytest -q` | 44 passed |
 | Production build | `pnpm build` | Passed |
-| A real Chrome against the production build | `pnpm test:browser` | 22 passed, 4 skipped |
+| A real Chrome against the production build | `pnpm test:browser` | 24 passed, 4 skipped |
 
 The four skipped are tests that only make sense on the other screen size, such as the phone menu on a laptop. GitHub runs all of this on every push.
 
@@ -28,7 +28,7 @@ They run at 1366 × 768 and at 390 × 844 with touch.
 - Keys settle flags, typing a correction doesn't trigger them, and a reload keeps everything.
 - On a phone the readings open from the bottom, and a typed correction is kept.
 - Sound that played is counted. Sound that didn't is not.
-- The example with 648 flags opens, and searching for 40:00 lands there.
+- The example with 648 flags opens, and searching for 40:00 lands there, even when the typeface arrives late.
 - Word, text and caption files download with the right content.
 - Local mode refuses a recording that isn't the one its file was made from.
 - Nothing is sent before a file is chosen and permission is given.
@@ -38,6 +38,7 @@ They run at 1366 × 768 and at 390 × 844 with touch.
 - The last captions could run past the end of the recording. They now stop with it.
 - Two servers preparing the same upload at once could leave the session unusable. The second one now leaves the first one's work alone.
 - On a slow connection, the opening scroll could pull a reader back after a search. It now stops as soon as the reader does anything.
+- When the typeface arrived after a search, the lines broke differently and the word found slid out of view. The page now looks again when that happens.
 
 ## Checked by hand
 

@@ -4,7 +4,7 @@
 
 **[Open the site](https://earwitness-three.vercel.app)** · [Hear a real disagreement](https://earwitness-three.vercel.app/s/demo-phone?at=205) · [Hear an invented sentence](https://earwitness-three.vercel.app/s/demo-pause) · [Evidence](https://earwitness-three.vercel.app/evidence) ([raw data](public/evidence/results.json)) · [How it works](https://earwitness-three.vercel.app/docs)
 
-No sign-up and no key needed for the examples. Built for SLAY HACKS 2026 with Claude Code.
+No sign-up, and no key needed for the examples.
 
 [![The review screen. Whisper heard "shoes have" and Nova-3 heard "fuel".](public/shots/review.png)](https://earwitness-three.vercel.app/s/demo-phone?at=205)
 
@@ -16,7 +16,7 @@ Earwitness gives the recording to two different speech models and compares what 
 
 In the example above, one model heard "the prices of **shoes have** skyrocketed" and the other heard "the prices of **fuel** skyrocketed". The interview is about fuel.
 
-## For judges: 30 seconds
+## Try it in 30 seconds
 
 1. Open [the phone interview at the word in question](https://earwitness-three.vercel.app/s/demo-phone?at=205). Press `Space`. Whisper wrote "shoes have" and Nova-3 wrote "fuel".
 2. Press `2` to keep "fuel", or `E` to type your own. `Z` undoes it.
@@ -24,16 +24,6 @@ In the example above, one model heard "the prices of **shoes have** skyrocketed"
 4. Choose **Export**. The Word file ends with a note on what you played, corrected and left open.
 
 The three examples are saved results of real runs, so they open at once and always look the same. A recording you add at [/new](https://earwitness-three.vercel.app/new) goes through both models live, up to 90 minutes, and its result can differ from run to run. To try that without a recording of your own, download [this 35-second clip](https://earwitness-three.vercel.app/demo/pause/audio.m4a) (Olaniyan Olushola, CC BY-SA 4.0). It was ready 13 seconds after the upload when we last tried it.
-
-## How it meets the judging criteria
-
-| Criterion | Weight | What to look at |
-|---|---|---|
-| Innovation and Originality | 25% | Two unrelated recognisers and a silence check, in place of a confidence score: [a disagreement](https://earwitness-three.vercel.app/s/demo-phone?at=205), [words over silence](https://earwitness-three.vercel.app/s/demo-pause) |
-| Technical Implementation | 25% | [Comparing by time](lib/align), [an hour of audio on short-lived servers](app/api/sessions), [an offline command](local), [what was tested](docs/testing.md) |
-| Real World Impact | 20% | Measured on [186 clips of Nigerian English](https://earwitness-three.vercel.app/evidence). The Word export carries a method note a supervisor can check |
-| AI Integration and Responsible Use | 15% | [Which model does what](#which-model-does-what), [every miss published](https://earwitness-three.vercel.app/evidence), [where the audio goes](https://earwitness-three.vercel.app/privacy) |
-| User Experience and Presentation | 15% | [The review screen](https://earwitness-three.vercel.app/s/demo-phone) by keyboard on a laptop and from the bottom of the screen on a phone |
 
 ## What makes it different
 
@@ -125,7 +115,7 @@ If either speech model fails, the run stops and says which one. You never get a 
 | [`components/review`](components/review) | The review screen |
 | [`local`](local) | The offline command, in Python |
 | [`components/landing`](components/landing), [`scripts/pictures.py`](scripts/pictures.py) | The home page. Its pictures are spectrograms of the example recordings |
-| [`tests`](tests), [`local/tests`](local/tests), [`e2e`](e2e) | 196 unit and server tests, 44 for the offline command, 22 in a real browser. [The full report](docs/testing.md) |
+| [`tests`](tests), [`local/tests`](local/tests), [`e2e`](e2e) | 196 unit and server tests, 44 for the offline command, 24 in a real browser. [The full report](docs/testing.md) |
 
 | Address | Does | Who may call it |
 |---|---|---|
@@ -241,6 +231,6 @@ Spelling pairs used for scoring come from the English normaliser in OpenAI's Whi
 
 ## Team
 
-Divine ([@TheWeirdDee](https://github.com/TheWeirdDee)), solo: idea, design direction and testing. Built with [Claude Code](https://claude.com/claude-code).
+Divine ([@TheWeirdDee](https://github.com/TheWeirdDee)), solo: idea, design direction and testing. Built with [Claude Code](https://claude.com/claude-code) for SLAY HACKS 2026.
 
 Earwitness is [MIT licensed](LICENSE).
