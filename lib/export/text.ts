@@ -18,7 +18,7 @@ export function methodNote(session: Session): string {
     a: session.recognisers.a, b: session.recognisers.b, vad: session.recognisers.vad,
     spans: c.spans, flagged: spoken(c.flaggedSeconds), total: spoken(c.totalSeconds), relistened: spoken(c.listenedSeconds),
     corrected: c.corrected, confirmed: c.confirmed, removed: c.removed,
-    acceptedUnheard: c.acceptedUnheard, unsettled: c.unsettled,
+    unplayed: c.unplayed, unsettled: c.unsettled,
   });
 }
 
@@ -35,25 +35,31 @@ export function toTxt(session: Session, timecodes: boolean): string {
   return [...body, methodNote(session)].join("\n\n") + "\n";
 }
 
-const LINE = 42, MAX_CUE = 6, CUE_GAP = 0.8;
+const LINE = 42, MAX_CUE = 6, CUE_GAP = 0.8, SHORTEST = 0.7, LEAST = 0.05;
 
 interface Timed { text: string; start: number; end: number }
 
+/** Every word with a time, in reading order. Times stay inside the recording and never run backwards. */
 function timedWords(session: Session): Timed[] {
+  let reach = 0;
   return timeline(session).flatMap((item): Timed[] => {
     if (item.type === "word") return [{ text: item.word.text, start: item.word.start, end: item.word.end }];
     const { span } = item, d = span.decision;
     // A kept reading has its own word times. Typed text is spread evenly over the span.
-    if (d && (d.kind === "keep" || d.kind === "bulk_trivial")) return span[d.reading].map((w) => ({ text: w.text, start: w.start, end: w.end }));
+    if (d?.kind === "keep") return span[d.reading].map((w) => ({ text: w.text, start: w.start, end: w.end }));
     const words = spanText(span).split(/\s+/).filter(Boolean), step = (span.end - span.start) / Math.max(1, words.length);
     return words.map((text, i) => ({ text, start: span.start + i * step, end: span.start + (i + 1) * step }));
+  }).map((w) => {
+    const start = Math.min(session.durationSeconds, Math.max(reach, w.start)), end = Math.min(session.durationSeconds, Math.max(start, w.end));
+    reach = start;
+    return { text: w.text, start, end };
   });
 }
 
-/** Two lines of 42 characters at most. A single longer word gets a line of its own. */
+/** Lines of 42 characters at most. A longer word is cut, because players cut it worse. */
 function wrap(words: readonly string[]): string[] {
   const lines: string[] = [];
-  for (const word of words) {
+  for (const word of words.flatMap((w) => w.match(new RegExp(`.{1,${LINE}}`, "gu")) ?? [])) {
     const last = lines.at(-1);
     if (last !== undefined && `${last} ${word}`.length <= LINE) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
@@ -72,9 +78,10 @@ export function toSrt(session: Session): string {
   }
   let reach = 0;
   return cues.map((cue, i) => {
-    const start = Math.max(reach, cue[0]?.start ?? 0);
-    const nextStart = Math.max(cues[i + 1]?.[0]?.start ?? Infinity, start + 0.05);
-    const end = Math.max(start + 0.05, Math.min(nextStart, Math.max(...cue.map((w) => w.end))));
+    const start = Math.max(reach, Math.min(cue[0]?.start ?? 0, session.durationSeconds - LEAST));
+    // A cue stays up long enough to be read, unless the next one is already due.
+    const next = cues[i + 1]?.[0]?.start ?? session.durationSeconds, spoken = Math.max(...cue.map((w) => w.end));
+    const end = Math.max(start + LEAST, Math.min(Math.max(spoken, start + SHORTEST), next));
     reach = end;
     return `${i + 1}\n${srtTime(start)} --> ${srtTime(end)}\n${wrap(cue.map((w) => w.text)).join("\n")}\n`;
   }).join("\n");

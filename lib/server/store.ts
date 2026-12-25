@@ -23,6 +23,19 @@ export async function readJson<T extends z.ZodType>(pathname: string, schema: T)
   return schema.parse(await new Response(found.stream).json());
 }
 
+export async function readVersioned<T extends z.ZodType>(pathname: string, schema: T): Promise<{ value: z.infer<T>; etag: string } | null> {
+  const found = await get(pathname, { access: "private", useCache: false });
+  if (!found || found.statusCode !== 200) return null;
+  return { value: schema.parse(await new Response(found.stream).json()), etag: found.blob.etag };
+}
+
+/** Writes only over the version that was read, or only if there was none. Otherwise it throws. */
+export async function writeIfUnchanged(pathname: string, value: unknown, etag: string | null): Promise<void> {
+  await put(pathname, JSON.stringify(value), {
+    access: "private", contentType: "application/json", addRandomSuffix: false, ...(etag ? { allowOverwrite: true, ifMatch: etag } : { allowOverwrite: false }),
+  });
+}
+
 export async function writeJson(pathname: string, value: unknown): Promise<void> {
   await put(pathname, JSON.stringify(value), { access: "private", contentType: "application/json", allowOverwrite: true, addRandomSuffix: false });
 }

@@ -7,15 +7,13 @@ const segment = z.object({ start: z.number(), end: z.number() });
 
 export const decisionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("keep"), reading: z.enum(["a", "b"]) }),
-  z.object({ kind: z.literal("typed"), text: z.string().max(2000) }),
+  z.object({ kind: z.literal("typed"), text: z.string().trim().min(1).max(2000) }),
   z.object({ kind: z.literal("nothing_said") }),
-  z.object({ kind: z.literal("bulk_trivial"), reading: z.enum(["a", "b"]) }),
 ]);
 
 export const progressSchema = z.record(z.string().regex(/^s\d{1,5}$/), z.object({
   decision: decisionSchema.nullable(), listenedSeconds: z.number().min(0).max(86_400),
 }));
-export type Progress = z.infer<typeof progressSchema>;
 
 export const chunkSchema = z.object({
   start: z.number(), seconds: z.number(), a: z.array(word), b: z.array(word), speech: z.array(segment),

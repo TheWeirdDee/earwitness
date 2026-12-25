@@ -1,12 +1,15 @@
 import type { ApiError, SessionState } from "../api";
-import type { Decision, Session, Span } from "../types";
+import { progressOf } from "../session/progress";
+import type { Decision, Progress, Session, Span } from "../types";
+import { Gone, Saver, type SaveState } from "./saver";
 
 export interface Loaded { session: Session; peaks: Uint8Array; audioUrl: string }
-export type Progress = Record<string, { decision: Decision | null; listenedSeconds: number }>;
 
 export const DEMOS = ["demo-long", "demo-pause", "demo-phone"] as const;
 export type DemoId = (typeof DEMOS)[number];
 export const isDemo = (id: string): id is DemoId => (DEMOS as readonly string[]).includes(id);
+
+const savers = new Map<string, Saver>();
 
 /** Lets the export page open with decisions the server may still be saving. */
 const open = new Map<string, Loaded>();
@@ -36,10 +39,21 @@ export async function call<T>(url: string, init?: RequestInit): Promise<T> {
 
 const storageKey = (id: string) => `earwitness:${id}`;
 
+const isDecision = (d: unknown): d is Decision => typeof d === "object" && d !== null && "kind" in d && (
+  d.kind === "nothing_said" || (d.kind === "keep" && "reading" in d && (d.reading === "a" || d.reading === "b")) ||
+  (d.kind === "typed" && "text" in d && typeof d.text === "string"));
+
+/** What this device kept of a demo. Anything it can't read is skipped, not trusted. */
 function readDevice(id: string): Progress {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey(id)) ?? "{}");
-    return saved !== null && typeof saved === "object" ? (saved as Progress) : {};
+    if (saved === null || typeof saved !== "object") return {};
+    return Object.fromEntries(Object.entries(saved).flatMap(([span, entry]: [string, unknown]) => {
+      if (entry === null || typeof entry !== "object") return [];
+      const decision = "decision" in entry && isDecision(entry.decision) ? entry.decision : null;
+      const seconds = "listenedSeconds" in entry && typeof entry.listenedSeconds === "number" && entry.listenedSeconds >= 0 ? entry.listenedSeconds : 0;
+      return [[span, { decision, listenedSeconds: seconds }]];
+    }));
   } catch {
     return {};
   }
@@ -64,6 +78,8 @@ export async function openDemo(id: DemoId): Promise<Loaded> {
 }
 
 export async function fetchState(id: string): Promise<Exclude<SessionState, { state: "ready" }> | { state: "ready"; loaded: Loaded }> {
+  // Coming back from the export page, the last decision may still be on its way.
+  await savers.get(id)?.flush();
   const found = await call<SessionState>(`/api/sessions/${id}`, { cache: "no-store" });
   if (found.state !== "ready") return found;
   const loaded = { session: found.session, peaks: decodePeaks(found.peaks), audioUrl: found.audioUrl };
@@ -71,50 +87,77 @@ export async function fetchState(id: string): Promise<Exclude<SessionState, { st
   return { state: "ready", loaded };
 }
 
-const progressOf = (spans: readonly Span[]): Progress => Object.fromEntries(
-  spans.filter((s) => s.decision !== null || s.listenedSeconds > 0)
-    .map((s) => [s.id, { decision: s.decision, listenedSeconds: Math.round(s.listenedSeconds * 10) / 10 }]),
-);
+/** A request that outlives its page may carry 64 KB. */
+const KEEPALIVE_MAX = 60_000;
 
-const SAVE_AFTER = 3000;
-const waiting = new Map<string, { timer: number; send: () => Promise<unknown> }>();
+export interface SaveHandlers { onState(state: SaveState): void; onRemote(progress: Progress): void }
 
-/** Demo decisions stay on this device. Others are saved a few seconds after the last change. */
-export function save(id: string, spans: Span[], onResult: (saved: boolean) => void): void {
-  const current = open.get(id);
-  if (current) open.set(id, { ...current, session: { ...current.session, spans } });
-  if (isDemo(id)) {
+/** Demo decisions stay on this device. Others go to the server, one save at a time. */
+export function openSaver(id: string, session: Session, { onState, onRemote }: SaveHandlers): Saver {
+  savers.get(id)?.stop();
+  const send = async (changes: Progress): Promise<Progress> => {
+    const body = JSON.stringify(changes);
     try {
-      localStorage.setItem(storageKey(id), JSON.stringify(progressOf(spans)));
-    } catch {
-      onResult(false);
+      return (await call<{ progress: Progress }>(`/api/sessions/${id}/decisions`, {
+        method: "PATCH", keepalive: body.length < KEEPALIVE_MAX, headers: { "Content-Type": "application/json" }, body,
+      })).progress;
+    } catch (error) {
+      throw error instanceof SessionError && error.detail.error === "gone" ? new Gone() : error;
     }
-    return;
-  }
-  window.clearTimeout(waiting.get(id)?.timer);
-  const send = () => call(`/api/sessions/${id}/decisions`, {
-    method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(progressOf(spans)),
-  }).then(() => onResult(true), () => onResult(false));
-  const timer = window.setTimeout(() => {
-    waiting.delete(id);
-    void send();
-  }, SAVE_AFTER);
-  waiting.set(id, { timer, send });
+  };
+  const saver = new Saver(progressOf(session.spans), send, onState, onRemote);
+  savers.set(id, saver);
+  return saver;
 }
 
-export async function flush(id: string): Promise<void> {
-  const pending = waiting.get(id);
-  if (!pending) return;
-  window.clearTimeout(pending.timer);
-  waiting.delete(id);
-  await pending.send();
+/** Keeps what is on screen for the export page. A demo is also written to this device, or says it couldn't be. */
+export function remember(id: string, spans: Span[]): boolean {
+  const current = open.get(id);
+  if (current) open.set(id, { ...current, session: { ...current.session, spans } });
+  if (!isDemo(id)) return true;
+  try {
+    localStorage.setItem(storageKey(id), JSON.stringify(progressOf(spans)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function forgetDemo(id: DemoId): void {
+  try {
+    localStorage.removeItem(storageKey(id));
+  } catch {
+    // Storage is off, so nothing was kept.
+  }
+}
+
+/** The name of a file someone uploaded. It is kept on their device and never sent. */
+const nameKey = (id: string) => `earwitness:name:${id}`;
+export function nameFile(id: string, name: string): void {
+  try {
+    localStorage.setItem(nameKey(id), name);
+  } catch {
+    // A session without its name still works.
+  }
+}
+export function fileName(id: string): string | null {
+  try {
+    return localStorage.getItem(nameKey(id));
+  } catch {
+    return null;
+  }
 }
 
 export async function erase(id: string): Promise<void> {
-  window.clearTimeout(waiting.get(id)?.timer);
-  waiting.delete(id);
+  savers.get(id)?.stop();
   await call(`/api/sessions/${id}`, { method: "DELETE" });
+  savers.delete(id);
   open.delete(id);
+  try {
+    localStorage.removeItem(nameKey(id));
+  } catch {
+    // Storage is off, so no name was kept.
+  }
 }
 
 export function newSessionId(): string {

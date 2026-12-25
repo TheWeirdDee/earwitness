@@ -91,8 +91,12 @@ describe("exports", () => {
     expect(methodNote(done)).toContain("corrected 1 span, confirmed 0 and removed 1 passage transcribed over silence");
     expect(toTxt(done, false).startsWith("he kept the leisure safe\n\nTwo speech recognisers")).toBe(true);
   });
-  it("counts bulk accepted spans apart from heard ones", () => {
-    expect(countSession(decide(base, { kind: "bulk_trivial", reading: "a" }))).toMatchObject({ acceptedUnheard: 1, confirmed: 0, unsettled: 1 });
+  it("says how many spans were settled without being played", () => {
+    const settled = decide(base, { kind: "keep", reading: "a" }, { kind: "nothing_said" });
+    const heard = { ...settled, spans: settled.spans.map((s, i) => ({ ...s, listenedSeconds: i === 0 ? 4 : 0 })) };
+    expect(countSession(heard)).toMatchObject({ unplayed: 1, unsettled: 0 });
+    expect(methodNote(heard)).toContain("1 span was settled without being played.");
+    expect(methodNote({ ...heard, spans: heard.spans.map((s) => ({ ...s, listenedSeconds: 4 })) })).not.toContain("without being played");
   });
   it("counts overlapping padding once", () => {
     expect(coveredSeconds([{ start: 5, end: 6 }, { start: 7, end: 8 }], 60)).toBe(5);

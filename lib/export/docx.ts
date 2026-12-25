@@ -2,7 +2,7 @@ import { exporting } from "@/content/copy";
 import type { Session } from "../types";
 import { methodNote, textParagraphs } from "./text";
 
-const RED = "C8321E", GREY = "6B665C";
+const RED = "B83B31", GREY = "5F6168";
 
 /** Unsettled brackets print in red so nobody mistakes them for transcript. */
 export function splitUnsettled(text: string): Array<{ text: string; unsettled: boolean }> {
