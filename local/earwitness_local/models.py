@@ -6,7 +6,10 @@ import hashlib
 import os
 import shutil
 import tarfile
+import time
+import urllib.error
 import urllib.request
+from http.client import HTTPException
 from pathlib import Path
 
 WHISPER = "Systran/faster-whisper-small.en"
@@ -58,7 +61,7 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def _download(url: str, to: Path) -> None:
+def _download(url: str, to: Path, wait: float = 2) -> None:
     """Carries on from where a dropped connection left it."""
     part = to.with_suffix(".part")
     for attempt in range(20):
@@ -67,8 +70,17 @@ def _download(url: str, to: Path) -> None:
             request = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
             with urllib.request.urlopen(request, timeout=60) as response, part.open("ab" if response.status == 206 else "wb") as file:
                 shutil.copyfileobj(response, file, 1 << 20)
+                whole = (have if response.status == 206 else 0) + int(response.headers.get("Content-Length") or 0)
+            # A connection that drops looks just like the end of the file, so the size is what tells them apart.
+            if part.stat().st_size < whole:
+                raise OSError("the connection was dropped")
             part.replace(to)
             return
-        except OSError as error:
+        except (OSError, HTTPException) as error:
+            if isinstance(error, urllib.error.HTTPError) and error.code == 416:
+                # Nothing is left to send: everything arrived before an earlier run was stopped.
+                part.replace(to)
+                return
             if attempt == 19:
                 raise SystemExit(f"The download stopped: {error}. Run the command again to carry on.") from error
+            time.sleep(min(attempt, 5) * wait)

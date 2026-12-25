@@ -1,10 +1,13 @@
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
 
-from earwitness_local.cli import flagged, peaks
+from earwitness_local.cli import flagged, free_name, peaks
 from earwitness_local.listen import cuts, words_from_tokens
+from earwitness_local.models import _download
 from earwitness_local.rules import Speech, Word, build_spans, normalise
 from earwitness_local.speech import segments
 
@@ -54,3 +57,52 @@ def test_measures_loudness_in_bytes():
     samples = np.zeros(1280, np.int16)
     samples[700] = -32768
     assert list(base64.b64decode(peaks(samples))) == [0, 255]
+
+
+def test_never_writes_over_an_earlier_result(tmp_path):
+    recording = tmp_path / "interview.m4a"
+    assert free_name(recording).name == "interview.earwitness.json"
+    free_name(recording).write_text("decisions")
+    assert free_name(recording).name == "interview-2.earwitness.json"
+    free_name(recording).write_text("more decisions")
+    assert free_name(recording).name == "interview-3.earwitness.json"
+
+
+@pytest.fixture
+def flaky():
+    """A server that drops the line halfway through the first answer."""
+    body, asked = bytes(range(256)) * 40, []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.headers.get("Range"))
+            start = int((asked[-1] or "bytes=0-")[6:-1])
+            if start >= len(body):
+                self.send_error(416)
+                return
+            self.send_response(206 if asked[-1] else 200)
+            self.send_header("Content-Length", str(len(body) - start))
+            self.end_headers()
+            self.wfile.write(body[start : 5000 if len(asked) == 1 else None])
+
+        def log_message(self, *_):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}/model", body, asked
+    server.shutdown()
+
+
+def test_a_dropped_download_carries_on_where_it_stopped(tmp_path, flaky):
+    url, body, asked = flaky
+    _download(url, tmp_path / "model.bz2", wait=0)
+    assert (tmp_path / "model.bz2").read_bytes() == body
+    assert asked == [None, "bytes=5000-"]
+
+
+def test_a_download_that_had_already_arrived_is_used(tmp_path, flaky):
+    url, body, _ = flaky
+    (tmp_path / "model.part").write_bytes(body)
+    _download(url, tmp_path / "model.bz2", wait=0)
+    assert (tmp_path / "model.bz2").read_bytes() == body

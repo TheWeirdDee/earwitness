@@ -10,6 +10,7 @@ import secrets
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from itertools import chain, count
 from pathlib import Path
 
 import numpy as np
@@ -31,8 +32,15 @@ def peaks(samples: np.ndarray) -> str:
 
 def fingerprint(path: Path) -> str:
     """SHA-256 of the recording, so the review page can tell it from another one of the same length."""
-    with path.open("rb") as file:
+    # Opening the file a person names on their own computer is this command's whole job.
+    with path.open("rb") as file:  # NOSONAR
         return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def free_name(recording: Path) -> Path:
+    """Where to write. An earlier result may hold saved decisions, so nothing is ever written over."""
+    names = (recording.with_name(f"{recording.stem}{extra}.earwitness.json") for extra in chain([""], (f"-{n}" for n in count(2))))
+    return next(name for name in names if not name.exists())
 
 
 def compare(a: list[Word], b: list[Word], speech: list[Speech], samples: np.ndarray) -> dict:
@@ -92,7 +100,7 @@ def main() -> None:
         b = parakeet(sound, folders[1], speech)
     with step("Comparing"):
         result = compare(a, b, speech, samples) | {"sha256": fingerprint(path)}
-    out = path.with_name(f"{path.stem}.earwitness.json")
+    out = free_name(path)
     out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     spans, seconds = result["session"]["spans"], result["session"]["durationSeconds"]
     print(f"{len(spans)} spans to check. Re-listen to {clock(flagged(spans, seconds))} of {clock(seconds)}.")
