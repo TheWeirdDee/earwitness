@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { sameLength, parseLocalFile } from "@/components/local/LocalScreen";
+import { fingerprint, parseLocalFile, sameLength } from "@/components/local/LocalScreen";
 import { findPhrase, readTime } from "@/components/review/Find";
 import { playedBetween } from "@/components/review/usePlayer";
 import { queueOf, reduce, startReview, type ReviewAction, type ReviewState } from "@/components/review/useReview";
@@ -76,6 +77,12 @@ describe("local files", () => {
     expect(sameLength(261.4, 261.2)).toBe(true);
     expect(sameLength(255, 261)).toBe(false);
     expect(sameLength(3520, 3502)).toBe(true);
+  });
+  it("tells two recordings of one length apart", async () => {
+    const [one, other] = await Promise.all(["the first interview", "another interview"].map((text) => fingerprint(new Blob([text.padEnd(32)]))));
+    // The same sum Python's hashlib gives the offline command.
+    expect(one).toBe(createHash("sha256").update("the first interview".padEnd(32)).digest("hex"));
+    expect(other).not.toBe(one);
   });
   it.each(["", "not json", "{}", '{"session":{},"peaks":""}', "null"])("turns away %j", (text) => expect(parseLocalFile(text)).toBeNull());
 });

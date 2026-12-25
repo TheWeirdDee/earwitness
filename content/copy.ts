@@ -418,6 +418,8 @@ export const local = {
   fixed: "This page reads both files in your browser and sends nothing.",
   wrongFile: "This file wasn't made by the Earwitness local command.",
   wrongAudio: (heard: string, expected: string) => `This recording is ${heard} long and the transcript is for one of ${expected}. Choose the recording it was made from.`,
+  otherAudio: "This recording is the right length, but it isn't the file the transcript was made from. Choose the original.",
+  lengthOnly: "This file was made by an older version, so only the length of the recording was checked.",
   badAudio: "Your browser can't play that recording. Choose the original, or save it as an MP3.",
   open: "Open the session",
   opening: "Opening",

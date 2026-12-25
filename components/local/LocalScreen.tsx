@@ -14,7 +14,11 @@ import { Bar } from "../site/Bar";
 import { accent, outline, solid } from "../site/styles";
 import { lengthOf } from "../upload/length";
 
-interface LocalFile { session: Session; peaks: Uint8Array; packed: string }
+interface LocalFile {
+  session: Session; peaks: Uint8Array; packed: string;
+  /** SHA-256 of the recording. Files made before 25 December 2026 don't have it. */
+  sha256: string | null;
+}
 
 /** Reads the file the local command wrote. Null means it came from somewhere else. */
 export function parseLocalFile(text: string): LocalFile | null {
@@ -22,7 +26,7 @@ export function parseLocalFile(text: string): LocalFile | null {
     const file: unknown = JSON.parse(text);
     if (file === null || typeof file !== "object" || !("session" in file) || !("peaks" in file) || typeof file.peaks !== "string") return null;
     const session = sessionSchema.safeParse(file.session);
-    return session.success && session.data.source === "local" ? { session: session.data, peaks: decodePeaks(file.peaks), packed: file.peaks } : null;
+    return session.success && session.data.source === "local" ? { session: session.data, peaks: decodePeaks(file.peaks), packed: file.peaks, sha256: "sha256" in file && typeof file.sha256 === "string" ? file.sha256 : null } : null;
   } catch {
     return null;
   }
@@ -30,6 +34,16 @@ export function parseLocalFile(text: string): LocalFile | null {
 
 /** Two lengths of one recording differ by a frame or two, never by seconds. */
 export const sameLength = (heard: number, expected: number) => Math.abs(heard - expected) <= Math.max(2, expected * 0.01);
+
+/** Worked out in this browser. Null where the browser can't do it. */
+export async function fingerprint(file: Blob): Promise<string | null> {
+  try {
+    const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+    return Array.from(bytes, (n) => n.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
 
 function Picker({ label, accept, icon: Glyph, file, onPick }: { label: string; accept: string; icon: Icon; file: File | undefined; onPick(file: File): void }) {
   return (
@@ -51,7 +65,7 @@ export function LocalScreen({ run }: { run: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [loaded, setLoaded] = useState<(Loaded & { packed: string }) | null>(null);
+  const [loaded, setLoaded] = useState<(Loaded & { packed: string; sha256: string | null }) | null>(null);
   const [exporting, setExporting] = useState(false);
   const url = loaded?.audioUrl, touched = loaded?.session.spans.some((s) => s.decision !== null) ?? false;
   useEffect(() => () => {
@@ -71,11 +85,12 @@ export function LocalScreen({ run }: { run: string }) {
     if (!json || !audio) return;
     setBusy(true);
     setProblem(null);
-    const parsed = parseLocalFile(await json.text()), heard = await lengthOf(audio);
+    const parsed = parseLocalFile(await json.text()), heard = await lengthOf(audio), print = parsed?.sha256 ? await fingerprint(audio) : null;
     setBusy(false);
     if (!parsed) return setProblem(local.wrongFile);
     if (heard.state === "unreadable") return setProblem(local.badAudio);
     if (heard.state === "known" && !sameLength(heard.seconds, parsed.session.durationSeconds)) return setProblem(local.wrongAudio(spoken(heard.seconds), spoken(parsed.session.durationSeconds)));
+    if (print !== null && print !== parsed.sha256) return setProblem(local.otherAudio);
     setLoaded({ ...parsed, audioUrl: URL.createObjectURL(audio) });
   };
   const change = (spans: Span[]) => setLoaded((now) => (now ? { ...now, session: { ...now.session, spans } } : now));
@@ -92,13 +107,13 @@ export function LocalScreen({ run }: { run: string }) {
     }
     return (
       <Review
-        session={loaded.session} peaks={loaded.peaks} audioUrl={loaded.audioUrl} title={name} onChange={change} notice={`${local.fixed} ${local.unsaved}`}
+        session={loaded.session} peaks={loaded.peaks} audioUrl={loaded.audioUrl} title={name} onChange={change} notice={[local.fixed, local.unsaved, loaded.sha256 ? "" : local.lengthOnly].join(" ").trim()}
         onReloadAudio={() => audio && setLoaded((now) => (now ? { ...now, audioUrl: URL.createObjectURL(audio) } : now))}
         status={(
           <span className="flex items-center gap-2 text-pencil">
             {local.tabOnly}
             <button type="button" className="min-h-11 text-ink underline underline-offset-4" onClick={() => saveFile(
-              new Blob([JSON.stringify({ session: loaded.session, peaks: loaded.packed })], { type: "application/json" }), `${baseName(name)}.earwitness.json`,
+              new Blob([JSON.stringify({ session: loaded.session, peaks: loaded.packed, ...(loaded.sha256 ? { sha256: loaded.sha256 } : {}) })], { type: "application/json" }), `${baseName(name)}.earwitness.json`,
             )}>{local.saveCopy}</button>
           </span>
         )}
