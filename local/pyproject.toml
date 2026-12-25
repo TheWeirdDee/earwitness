@@ -28,3 +28,4 @@ packages = ["earwitness_local"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
