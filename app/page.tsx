@@ -187,7 +187,7 @@ function How({ demo, pause }: { demo: Demo; pause: Demo }) {
       </div>
     </div>,
     <div key="decide" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 p-4 sm:p-6">
-      <p className="font-serif text-[1.35rem] leading-snug sm:text-[1.7rem]">{side(spot - 3, spot)} <s className="text-graphite decoration-[1.5px]">{textOf(chosen.a)}</s> <span data-chosen className="text-editor underline decoration-[1.5px] underline-offset-[0.22em]">{textOf(chosen.b)}</span> {side(spot + 1, spot + 2)}</p>
+      <p className="font-serif text-[1.35rem] leading-snug sm:text-[1.7rem]">{side(spot - 3, spot)} <s className="text-pencil decoration-[1.5px]">{textOf(chosen.a)}</s> <span data-chosen className="text-editor underline decoration-[1.5px] underline-offset-[0.22em]">{textOf(chosen.b)}</span> {side(spot + 1, spot + 2)}</p>
       <div>
         <p className="flex gap-1.5">{CAPS.map((k) => <span key={k} {...(k === "2" ? { "data-press": "" } : {})} className={`grid h-11 min-w-11 place-content-center rounded-lg border-2 px-3 font-medium ${k === "2" ? "translate-y-0.5 border-editor bg-editor/15 text-editor" : "border-b-4 border-ink/25"}`}>{k}</span>)}</p>
         <p data-chosen className="mt-2 text-sm text-editor">{copy.chosen}</p>
