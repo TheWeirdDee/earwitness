@@ -18,11 +18,16 @@ export const landing = {
     line: "Upload an interview. Get a transcript that shows where to check it.",
     openDemo: "Open a real interview",
     useOwn: "Use your own recording",
+    hear: "Hear it",
   },
   problem: {
     label: "The problem",
     claim: "An AI transcript looks finished. That's the problem.",
     line: "It mishears names and can write words nobody said.",
+    draft: "What the draft says",
+    truth: "The interview is about",
+    subject: "fuel.",
+    source: (time: string) => `Obiora Ani on Nigeria's fuel subsidy, Voice of America, at ${time}`,
   },
   disagreement: {
     label: "Disagreement",
@@ -33,28 +38,38 @@ export const landing = {
     label: "Silence",
     claim: "Words over no speech get struck out.",
     line: "Words written in the quiet are flagged even when both models agree.",
-    pauseOnly: "Nothing was said here. Nothing is written here.",
+    caption: (seconds: string, name: string) => `${seconds} seconds of quiet in a radio interview. ${name} wrote this.`,
   },
   queue: {
     label: "The queue",
-    claim: (listen: string, total: string) => `${listen} minutes, not ${total}.`,
+    claim: (listen: number, total: number) => `${listen} minutes, not ${total}.`,
     line: "Each flagged span replays its exact seconds. One key settles it.",
+    tape: (total: number) => `A ${total}-minute radio interview on a bad line, ten minutes to a row. Red is what you hear again.`,
   },
   note: {
     label: "The note",
     claim: "A method note your supervisor can read.",
     line: "Every export states what was re-listened to and corrected.",
+    caption: "The 4-minute example. Settle a span there and these numbers become yours.",
   },
   evidence: {
     label: "Evidence",
     claim: "We measured what it misses.",
     line: (caught: string, flagged: string, n: number) =>
       `${caught}% of errors caught while flagging ${flagged}% of the audio, on ${n} clips of accented English.`,
+    more: "See every miss",
   },
   local: {
     label: "Private recordings",
     claim: "Some interviews can't leave your laptop.",
     line: "One command runs both recognisers on your machine.",
+    how: "How to run it",
+    open: "Open a local session",
+  },
+  footer: {
+    built: "Built for SLAY HACKS 2026 with Claude Code.",
+    source: "Source code",
+    repo: "https://github.com/TheWeirdDee/earwitness",
   },
 } as const;
 
@@ -66,8 +81,8 @@ export const demos = {
   },
   "demo-pause": {
     title: "A pause with a sentence in it",
-    line: "Nobody speaks for five seconds. One model wrote a question.",
-    credit: "A 40-second excerpt of Interview of Blossom Ozurumba, recorded by Olaniyan Olushola, CC BY-SA 4.0.",
+    line: "Nobody speaks for five seconds. One model wrote a sentence.",
+    credit: "A 35-second excerpt of Interview of Blossom Ozurumba, recorded by Olaniyan Olushola, CC BY-SA 4.0.",
   },
   "demo-phone": {
     title: "A 4-minute phone interview",
@@ -276,44 +291,171 @@ export const local = {
 
 export const evidence = {
   title: "Evidence",
+  lead: (clips: number, speakers: number, minutes: string) =>
+    `${clips} recordings of Nigerian English by ${speakers} speakers, ${minutes} minutes in all. A person wrote down what each one says. We compared.`,
+  figures: {
+    caught: { name: "of errors caught", line: (n: number, of: number) => `${n} of ${of} errors in the draft sat in a flagged span` },
+    flagged: { name: "of the audio flagged", line: (part: string, all: string) => `${part} to hear again, out of ${all}` },
+    saved: { name: "you don't re-listen to", line: () => "Everything outside a flagged span" },
+    missed: { name: "errors missed", line: () => "Both models agreed, and both were wrong" },
+  },
+  bars: { errors: "Errors in the draft", audio: "Audio", caught: "caught", missed: "missed", flagged: "flagged", skipped: "not flagged" },
+  rates: {
+    title: "Word error rate",
+    line: "Wrong, missing and extra words, for every 100 words spoken. Lower is better.",
+    a: (name: string) => `${name} alone, the draft`,
+    b: (name: string) => `${name} alone`,
+    settled: "The draft, once every flagged span is settled correctly",
+  },
+  method: {
+    title: "How it was measured",
+    lines: [
+      "Each speaker's first six sentences of five words or more were joined into one recording, with a second of quiet between them. Nobody picked them by ear or by result.",
+      "Both recognisers transcribed every recording, and the same code the site runs marked the spans.",
+      "The draft is recogniser A's reading. The reference is the dataset's human transcript.",
+      "An error is a wrong, missing or extra word in the draft. Case, punctuation, number format, accents and British or American spelling don't count, using the spelling list OpenAI publishes with Whisper. It counts as caught only when it sits inside a flagged span.",
+      "Flagged audio includes the extra second played on each side.",
+    ],
+  },
+  sorter: {
+    title: "The sorter",
+    line: (trivial: number, disputes: number, hiding: number) =>
+      `It tagged ${trivial} of ${disputes} disputes as likely trivial. ${hiding} of those hid a real error, so listening to them still pays.`,
+  },
+  speakers: {
+    title: "Every recording",
+    head: { speaker: "Speaker", length: "Length", flagged: "Flagged", words: "Words", errors: "Errors", caught: "Caught", missed: "Missed" },
+    total: "All",
+  },
+  misses: {
+    title: (n: number) => `The ${n} errors it missed`,
+    line: "Each one is a place where both models agreed closely enough that nothing was flagged.",
+    head: { clip: "Clip", at: "At", reference: "Spoken", a: "Draft", b: "Recogniser B" },
+    none: "nothing",
+  },
+  silence: {
+    title: "Words written over silence",
+    real: (minutes: number, stretches: number, seconds: string) =>
+      `In a real ${minutes}-minute radio interview, people stopped talking ${stretches} times for two seconds or more, ${seconds} in all.`,
+    found: "Where nobody was speaking, a model still wrote words:",
+    foundNone: "Neither model wrote words where the audio was flat.",
+    at: (time: string, level: number, name: string) => `${time}, ${level} dB, ${name}`,
+    constructed: (recordings: number, seconds: number, a: number, b: number) =>
+      `Constructed test: 10 seconds of room tone placed inside ${recordings} of the recordings above, ${seconds} seconds in all. Whisper wrote ${a} words over it and Nova-3 wrote ${b}.`,
+    flagged: (flagged: number, all: number) => `${flagged} of those ${all} were flagged.`,
+    quiet: (recordings: number, by: number, words: number, alarms: number) =>
+      `False alarms: the same ${recordings} recordings turned down by ${by} dB. Of ${words} words in the draft, ${alarms} were wrongly marked as written over silence.`,
+  },
+  runs: {
+    title: "An hour of audio, timed",
+    line: (minutes: number) => `The ${minutes}-minute interview on this site, uploaded to this site. Times count from the start.`,
+    stages: { uploaded: "Uploaded", prepared: "Prepared", compared: "Compared", listened: "Both models finished" },
+    refusalTitle: "When one model is missing",
+    refusal: "With recogniser B's key taken away, nothing is compared. The run stops and says which one failed:",
+  },
+  source: {
+    title: "Source",
+    data: "Crowdsourced high-quality Nigerian English speech data set, by Google. OpenSLR SLR70, CC BY-SA 4.0. The words quoted on this page come from it under the same licence.",
+    dataLink: "https://www.openslr.org/70/",
+    run: (date: string, commit: string) => `Measured on ${date} at commit ${commit}.`,
+    file: "All results as JSON",
+    command: "pnpm evidence",
+    repeat: "runs it again.",
+  },
 } as const;
 
 export const privacy = {
   title: "What happens to your audio",
-  head: { thing: "Thing", where: "Where it goes", kept: "Kept" },
-  rows: {
-    original: {
-      thing: "Your original file",
-      where: "Vercel Blob, private store",
-      kept: "Deleted when preparing finishes",
-    },
-    parts: {
-      thing: "16 kHz mono parts of your audio",
-      where: "Deepgram, which runs both recognisers, as bytes over HTTPS",
-      kept: (terms: string) => `By us until the session expires. By them: ${terms}`,
-    },
-    session: {
-      thing: "Playback copy, word timings, your decisions",
-      where: "Vercel Blob, private store",
-      kept: "24 hours or 7 days, or until you delete",
-    },
-    disputes: {
-      thing: "Disputed words with a few words of context",
-      where: "Groq (gpt-oss-20b), text only",
-      kept: (terms: string) => `By them: ${terms}`,
-    },
-    audioToLanguageModel: { thing: "Audio to any language model", where: "Never sent", kept: "" },
-    accounts: {
-      thing: "Accounts, emails, analytics on your content",
-      where: "Never collected",
-      kept: "",
-    },
+  lead: "Two companies hear or read part of it. Here is which part, where it goes and how long it stays.",
+  diagram: {
+    label: "The path your recording takes",
+    you: { name: "Your browser", line: "Your recording" },
+    us: { name: "Earwitness", line: "Private storage on Vercel. Finds silence, compares, marks." },
+    deepgram: { name: "Deepgram", line: "Runs both recognisers" },
+    groq: { name: "Groq", line: "Sorts disputes into trivial or substantive" },
+    audio: "audio",
+    words: "words and times",
+    disputes: "disputed words, text only",
+    labels: "labels",
+    review: "transcript to check",
   },
+  head: { thing: "Thing", where: "Where it goes", kept: "Kept" },
+  rows: [
+    { thing: "Your original file", where: "Vercel Blob, private store", kept: "Deleted when preparing finishes" },
+    {
+      thing: "16 kHz mono copy of your audio", where: "Deepgram, which runs both recognisers, as bytes over HTTPS",
+      kept: "By us until the comparison finishes. By them, with training opted out: \u201conly for the duration necessary to process the request\u201d.",
+    },
+    { thing: "Playback copy, word timings, your decisions", where: "Vercel Blob, private store", kept: "24 hours or 7 days, or until you delete" },
+    {
+      thing: "Disputed words with a few words of context", where: "Groq, which runs gpt-oss-20b. Text only",
+      kept: "By them: \u201cBy default, Groq does not retain customer data for inference requests.\u201d Groq may log requests for up to 30 days to fix faults or stop abuse.",
+    },
+    { thing: "Audio to any language model", where: "Never sent", kept: "" },
+    { thing: "Accounts, emails, analytics on your content", where: "Never collected", kept: "" },
+  ],
+  expiry: "An expired session stops opening at that minute. Its files are erased by a job that runs once a day.",
   link: "The link is the key. Anyone with it can open the session until it's deleted.",
   localMode: "Use local mode for recordings whose consent doesn't cover upload.",
-  demos: "Demo recordings are used with permission, names redacted.",
+  localLink: "Run it on your own computer",
+  demos: "The example recordings are published under open licences and credited where they appear. A phone number read out on air was cut from one.",
+  termsTitle: "The terms quoted here",
+  terms: [
+    { name: "Deepgram, model improvement opt-out", href: "https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program" },
+    { name: "Groq, your data", href: "https://console.groq.com/docs/your-data" },
+  ],
 } as const;
 
 export const docs = {
   title: "How it works",
+  lead: "Two recognisers listen, code compares, and you settle what's left.",
+  steps: [
+    { name: "Two models listen separately", text: "OpenAI's Whisper large-v2 and Deepgram's Nova-3 each transcribe the whole recording. They come from different companies, so they are less likely to make the same mistake in the same place." },
+    { name: "A third finds the silence", text: "Silero VAD marks where somebody is speaking. It hears sound and never sees a word." },
+    { name: "Code lines the words up", text: "Words match when they read the same, after case, punctuation and number format are set aside, and sit within 1.5 seconds of each other. Everything left over is a dispute. Disputes closer than 0.6 seconds are joined into one." },
+    { name: "Words over silence are flagged", text: "If less than a fifth of a word's time overlaps speech, for half a second or longer, it is struck out for you to check. That holds even when both models wrote it." },
+    { name: "A small model sorts the queue", text: "gpt-oss-20b, run by Groq, reads the disputed words and tags each one trivial or substantive. It can only answer with labels. Code rejects anything else and never lets a changed number, a changed name or a \u201cnot\u201d count as trivial." },
+    { name: "You settle each span", text: "Replay the exact seconds, keep one reading, type your own, or mark that nothing was said. No language model writes a word of your transcript." },
+  ],
+  marksTitle: "The marks",
+  marks: {
+    disputed: { sample: "fifty five", text: "The models disagree. The draft shows Whisper's reading." },
+    inserted: { sample: "you know,", text: "Only the second model heard this." },
+    struck: { sample: "thank you for watching", text: "Words over no speech." },
+    unheard: { sample: "speech here, no words", text: "Somebody spoke for 1.5 seconds or more and neither model wrote anything." },
+    settled: { sample: "sixty five", text: "You settled it." },
+  },
+  localTitle: "On your own computer",
+  localLead: "For recordings that can't leave your laptop. Install uv, get the source, then:",
+  localCommands: "git clone https://github.com/TheWeirdDee/earwitness\ncd earwitness/local\nuv run earwitness-local interview.m4a",
+  localText: [
+    "It runs Whisper small.en and NVIDIA's Parakeet TDT 0.6B v2 on your processor and follows the same rules as this site. The first run downloads both models, about 1 GB. After that it works with the network off.",
+    "It writes interview.earwitness.json beside the recording. Open the two files together to review and export. That page reads them in your browser and sends nothing.",
+  ],
+  localLink: "Open a local session",
+  ideaTitle: "Where the idea comes from",
+  idea: {
+    before: "Koenecke, Choi, Mei, Schellmann and Sloane transcribed the same recordings twice and compared the two runs. They found that \u201croughly 1% of audio transcriptions contained entire hallucinated phrases or sentences\u201d. Earwitness borrows that comparison. ",
+    paper: "Careless Whisper: Speech-to-Text Hallucination Harms, FAccT 2024",
+    href: "https://arxiv.org/abs/2402.08021",
+  },
+  creditsTitle: "Credits and licences",
+  creditsHead: { name: "Name", use: "What it does here", licence: "Licence" },
+  credits: [
+    { name: "Whisper large-v2, OpenAI", use: "Recogniser A, run by Deepgram", licence: "MIT", href: "https://github.com/openai/whisper" },
+    { name: "Nova-3, Deepgram", use: "Recogniser B", licence: "Commercial API", href: "https://deepgram.com" },
+    { name: "gpt-oss-20b, OpenAI", use: "Sorts disputes, run by Groq", licence: "Apache 2.0", href: "https://huggingface.co/openai/gpt-oss-20b" },
+    { name: "Silero VAD", use: "Finds silence", licence: "MIT", href: "https://github.com/snakers4/silero-vad" },
+    { name: "Whisper small.en, through faster-whisper", use: "Local recogniser A", licence: "MIT", href: "https://github.com/SYSTRAN/faster-whisper" },
+    { name: "Parakeet TDT 0.6B v2, NVIDIA", use: "Local recogniser B", licence: "CC BY 4.0", href: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2" },
+    { name: "sherpa-onnx", use: "Runs Parakeet locally", licence: "Apache 2.0", href: "https://github.com/k2-fsa/sherpa-onnx" },
+    { name: "FFmpeg, through ffmpeg-static", use: "Reads and converts audio", licence: "GPL 3.0", href: "https://ffmpeg.org" },
+    { name: "Nigerian English speech data set, Google", use: "The evidence", licence: "CC BY-SA 4.0", href: "https://www.openslr.org/70/" },
+    { name: "Interview of Blossom Ozurumba, Olaniyan Olushola", use: "Example recording", licence: "CC BY-SA 4.0", href: "https://commons.wikimedia.org/wiki/File:Interview_of_Blossom_Ozurumba.ogg" },
+    { name: "Obiora Ani interview, Voice of America", use: "Example recording", licence: "Public domain", href: "http://av.voanews.com/Videoroot/Archive/MediaAssets2/english/2012_01/mpuga-obiora-14jan2012.mp3" },
+    { name: "Newsreader and IBM Plex Mono", use: "Typefaces", licence: "SIL OFL 1.1", href: "https://fonts.google.com/specimen/Newsreader" },
+    { name: "Phosphor", use: "Icons", licence: "MIT", href: "https://phosphoricons.com" },
+  ],
+  creditsRest: "Every package and its licence is listed in the README.",
+  built: "Built for SLAY HACKS 2026 with Claude Code.",
 } as const;

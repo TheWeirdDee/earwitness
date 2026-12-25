@@ -45,6 +45,9 @@ function readDevice(id: string): Progress {
   }
 }
 
+/** True once someone has settled anything in this demo on this device. */
+export const hasDecisions = (id: DemoId) => Object.values(readDevice(id)).some((p) => p.decision !== null);
+
 const withProgress = (session: Session, progress: Progress): Session => ({
   ...session,
   spans: session.spans.map((s) => ({

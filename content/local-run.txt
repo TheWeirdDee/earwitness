@@ -1,0 +1,9 @@
+$ uv run earwitness-local interview.mp3
+Earwitness, on this computer. interview.mp3
+  Reading the audio                 done, 2 s
+  Finding silence                   done, 6 s
+  Recogniser A (Whisper small.en)   done, 168 s
+  Recogniser B (Parakeet)           done, 103 s
+  Comparing                         done, 0 s
+58 spans to check. Re-listen to 2 min 17 s of 4 min 21 s.
+Wrote interview.earwitness.json. Open it with the recording at /local.
