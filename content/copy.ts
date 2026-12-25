@@ -14,25 +14,24 @@ export const nav = {
 export const landing = {
   hero: {
     label: "Earwitness",
-    claim: "Two models listen. You re-listen only where they disagree.",
+    claim: "Two models listen. You re-\u2060listen only where they disagree.",
     line: "Upload an interview. Get a transcript that shows where to check it.",
     openDemo: "Open a real interview",
     useOwn: "Use your own recording",
     hear: "Hear it",
+    stop: "Stop",
   },
   problem: {
     label: "The problem",
     claim: "An AI transcript looks finished. That's the problem.",
     line: "It mishears names and can write words nobody said.",
-    draft: "What the draft says",
-    truth: "The interview is about",
-    subject: "fuel.",
-    source: (time: string) => `Obiora Ani on Nigeria's fuel subsidy, Voice of America, at ${time}`,
+    source: "Whisper's draft of an interview about fuel. Red is where the second model heard something else.",
   },
   disagreement: {
     label: "Disagreement",
     claim: "Where two recognisers differ, one of them is wrong.",
     line: "Their words are lined up by time and every difference is marked.",
+    heard: (name: string) => `${name} heard`,
   },
   silence: {
     label: "Silence",
@@ -42,9 +41,9 @@ export const landing = {
   },
   queue: {
     label: "The queue",
-    claim: (listen: number, total: number) => `${listen} minutes, not ${total}.`,
+    claim: (listen: number, total: number) => [`${listen} minutes,`, `not ${total}.`],
     line: "Each flagged span replays its exact seconds. One key settles it.",
-    tape: (total: number) => `A ${total}-minute radio interview on a bad line, ten minutes to a row. Red is what you hear again.`,
+    tape: (total: number) => `A ${total}-minute radio interview on a bad line, ten minutes to a row. Solid is what you hear again.`,
   },
   note: {
     label: "The note",

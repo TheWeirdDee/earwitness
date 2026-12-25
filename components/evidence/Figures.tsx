@@ -4,15 +4,19 @@ import { spoken } from "@/lib/format";
 
 const percent = (n: number, of: number) => `${of === 0 ? 0 : Math.round((100 * n) / of)}%`;
 
-/** The four summary numbers. The landing page and the evidence page show the same ones. */
-export function Figures({ accented }: { accented: Evidence["accented"] }) {
-  const { errors, caught, seconds, flaggedSeconds } = accented, f = evidence.figures;
-  const cells = [
+/** The four summary numbers. The home page and the evidence page show the same ones. */
+export function figuresOf({ errors, caught, seconds, flaggedSeconds }: Evidence["accented"]) {
+  const f = evidence.figures;
+  return [
     { value: percent(caught, errors), name: f.caught.name, line: f.caught.line(caught, errors), red: false },
     { value: percent(flaggedSeconds, seconds), name: f.flagged.name, line: f.flagged.line(spoken(flaggedSeconds), spoken(seconds)), red: false },
     { value: spoken(seconds - flaggedSeconds).replace(/ \d+ s$/, ""), name: f.saved.name, line: f.saved.line(), red: false },
     { value: String(errors - caught), name: f.missed.name, line: f.missed.line(), red: true },
   ];
+}
+
+export function Figures({ accented }: { accented: Evidence["accented"] }) {
+  const cells = figuresOf(accented);
   return (
     <dl className="grid grid-cols-2 border-t border-ink lg:grid-cols-4">
       {cells.map((c, i) => (

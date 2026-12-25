@@ -8,6 +8,7 @@
   --color-editor: #2b4c9b;
   --color-graphite: #8a857a;
   --color-pencil: #625d53;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
@@ -16,7 +17,7 @@
   html {
     background: var(--color-paper);
     color: var(--color-ink);
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -38,6 +39,77 @@
   }
   ::selection {
     background: color-mix(in srgb, var(--color-editor) 22%, transparent);
+  }
+}
+
+/* The home page. The same tokens, turned to night, so every shared part follows. */
+html:has(.night) {
+  background: #0c0a09;
+}
+body:has(.night) {
+  --color-paper: #0c0a09;
+  --color-sheet: #171311;
+  --color-ink: #f6f1e7;
+  --color-pencil: #b3aa9c;
+  --color-graphite: #6f675c;
+  --color-correction: #ff4a2b;
+  --color-editor: #8fb0ff;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+body:has(.night) > header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  border-color: transparent;
+}
+
+body:has(.night) > header nav {
+  max-width: 110rem;
+}
+
+/* Claims on the home page. */
+@utility loud {
+  font-weight: 600;
+  font-stretch: 94%;
+  line-height: 0.93;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+/* A red band behind flagged words, and the line through struck ones. Both are drawn as you reach them. */
+.band {
+  padding: 0.02em 0.12em;
+  background: linear-gradient(#c0301d, #c0301d) no-repeat 0 0 / 100% 100%;
+  color: #f6f1e7;
+}
+.strike {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 100% 0.075em;
+}
+@keyframes draw {
+  from { background-size: 0 100%; }
+}
+@keyframes rule {
+  from { background-size: 0 0.075em; }
+}
+@keyframes sound {
+  from { clip-path: inset(0 100% 0 0); }
+}
+.sound {
+  animation: sound 1.9s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .band {
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 18%;
+    }
+    .strike {
+      animation: rule linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 60%;
+    }
   }
 }
 
