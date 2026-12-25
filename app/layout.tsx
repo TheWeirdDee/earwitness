@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
+import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { landing, site } from "@/content/copy";
+import { fonts } from "./fonts";
 import "./globals.css";
 
-const newsreader = Newsreader({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-newsreader" });
-const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo" });
-const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://earwitness-three.vercel.app"),
@@ -17,14 +15,15 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#f6f1e7" };
+export const viewport: Viewport = { themeColor: "#f8f7f3" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${newsreader.variable} ${plexMono.variable}`}>
+    <html lang="en" className={fonts}>
       <body>
         <Header />
         <main id="main">{children}</main>
+        <Footer />
       </body>
     </html>
   );
