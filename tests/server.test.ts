@@ -54,6 +54,7 @@ const { POST: finalize } = await import("@/app/api/sessions/[id]/finalize/route"
 const { PATCH: decide } = await import("@/app/api/sessions/[id]/decisions/route");
 const { GET: read, DELETE: erase } = await import("@/app/api/sessions/[id]/route");
 const { GET: sweep } = await import("@/app/api/cron/sweep/route");
+const { GET: room, POST: pass } = await import("@/app/api/upload/route");
 
 const id = "0123456789abcdef0123456789abcdef", original = `s/${id}/original-1d-xyz.wav`;
 const asked = new Request("https://earwitness.test"), at = { params: Promise.resolve({ id }) }, first = { params: Promise.resolve({ id, n: "0" }) };
@@ -89,6 +90,48 @@ beforeEach(() => {
     calls.deepgram++;
     const word = url.includes("nova") ? "fuel" : "shoes";
     return Response.json({ results: { channels: [{ alternatives: [{ words: [{ word, start: 0.2, end: 0.9, confidence: 0.8 }] }] }] } });
+  });
+});
+
+describe("handing out an upload pass", () => {
+  const ask = (pathname: string) => pass(new Request("https://earwitness.test/api/upload", {
+    method: "POST", body: JSON.stringify({ type: "blob.generate-client-token", payload: { pathname, multipart: false, clientPayload: null } }),
+  }));
+  const good = `s/${id}/original-1d.mp3`, day = `budget/${new Date().toISOString().slice(0, 10)}.json`;
+  const spent = (used: object) => store.files.set(day, { data: Buffer.from(JSON.stringify(used)), etag: "b" });
+  const says = async (answer: Response) => [answer.status, await answer.json()];
+  beforeEach(() => vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_teststore_secret"));
+
+  it("gives one for a recording, and counts it", async () => {
+    expect((await room()).status).toBe(200);
+    const answer = await ask(good);
+    expect([answer.status, await answer.json()]).toEqual([200, { type: "blob.generate-client-token", clientToken: expect.stringMatching(/^vercel_blob_client_teststore_/) as string }]);
+    expect(JSON.parse(store.files.get(day)?.data.toString() ?? "{}")).toEqual({ minutes: 0, uploads: 1 });
+  });
+  it.each([
+    ["the finished session", `s/${id}/session.json`], ["another folder", "budget/original-1d.mp3"], ["a file that isn't audio", `s/${id}/original-1d.exe`], ["a longer stay", `s/${id}/original-30d.mp3`],
+  ])("gives none for %s", async (_, pathname) => {
+    expect(await says(await ask(pathname))).toEqual([400, { error: "bad_request" }]);
+    expect(store.files.size).toBe(0);
+  });
+  it("turns away what isn't a request for one", async () => {
+    for (const body of ["not json", "null", "{}", JSON.stringify({ type: "blob.generate-client-token" })]) {
+      expect((await pass(new Request("https://earwitness.test/api/upload", { method: "POST", body }))).status, body).toBe(400);
+    }
+  });
+  it.each([["minutes", { minutes: 300, uploads: 1 }], ["uploads", { minutes: 1, uploads: 60 }]])("says the day is full when its %s are used up", async (_, used) => {
+    spent(used);
+    expect(await says(await room())).toEqual([429, { error: "over_budget" }]);
+    expect(await says(await ask(good))).toEqual([429, { error: "over_budget" }]);
+  });
+  it("doesn't call a storage fault a full day", async () => {
+    const { get } = store;
+    store.get = async () => { throw new store.BlobError("the store is down"); };
+    expect(await says(await room())).toEqual([500, { error: "failed" }]);
+    expect(await says(await ask(good))).toEqual([500, { error: "failed" }]);
+    store.get = get;
+    store.hooks.beforePut = () => { throw new store.BlobError("the store is down"); };
+    expect(await says(await ask(good))).toEqual([500, { error: "failed" }]);
   });
 });
 
