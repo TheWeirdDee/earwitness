@@ -20,6 +20,13 @@ export function wavHeader(dataBytes: number): Buffer {
   return h;
 }
 
+/** The file is not audio we can read, which is different from the converter failing to run. */
+export class UnreadableAudio extends Error {}
+
+/** Only plain audio containers. Playlists and lists of files are formats too, and those are refused. */
+const FORMATS = "mp3,mov,mp4,m4a,3gp,3g2,mj2,wav,w64,ogg,matroska,webm,flac,aac";
+const CONVERT_LIMIT = 230_000;
+
 /** One pass: 16 kHz mono PCM for the recognisers and a small mono file for playback. */
 export async function convert(input: string, pcm: string, playback: string): Promise<void> {
   const binary = ffmpegPath;
@@ -29,14 +36,13 @@ export async function convert(input: string, pcm: string, playback: string): Pro
     const child = spawn(binary, [
       "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
       // only local files: an uploaded playlist must not make ffmpeg fetch anything
-      "-protocol_whitelist", "file", "-i", input,
+      "-protocol_whitelist", "file", "-format_whitelist", FORMATS, "-i", input,
       "-map", "0:a:0", "-t", limit, "-ac", "1", "-ar", String(RATE), "-f", "s16le", pcm,
       "-map", "0:a:0", "-t", limit, "-ac", "1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", "-f", "mp4", playback,
-    ], { stdio: ["ignore", "ignore", "pipe"] });
-    let errors = "";
-    child.stderr.on("data", (chunk: Buffer) => { errors = (errors + chunk.toString()).slice(-2000); });
+    ], { stdio: "ignore", timeout: CONVERT_LIMIT, killSignal: "SIGKILL" });
     child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg failed: ${errors.trim()}`))));
+    // What ffmpeg says can quote the file, so only the outcome is kept.
+    child.on("close", (code, signal) => (code === 0 ? resolve() : reject(signal ? new Error(`ffmpeg was stopped by ${signal}`) : new UnreadableAudio(`ffmpeg ended with ${code}`))));
   });
 }
 

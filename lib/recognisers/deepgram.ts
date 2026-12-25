@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BYTES_PER_SECOND } from "../audio/plan";
 import type { RecogniserId, Word } from "../types";
 import { reasonForStatus, RecogniserError } from "./types";
 
@@ -18,11 +19,20 @@ const reply = z.object({
   }),
 });
 
-export function parseWords(id: RecogniserId, raw: unknown): Word[] {
+const SLACK = 2;
+
+/** Words in order, inside the audio. Times a little off are pulled in, and times that make no sense refuse the reply. */
+export function parseWords(id: RecogniserId, raw: unknown, seconds: number): Word[] {
   const parsed = reply.safeParse(raw);
   const words = parsed.success ? parsed.data.results.channels[0]?.alternatives[0]?.words : undefined;
   if (!words) throw new RecogniserError(id, "bad_response", "no word timestamps");
-  return words.map((w) => ({ text: w.punctuated_word ?? w.word, start: w.start, end: w.end, confidence: w.confidence }));
+  if (words.some((w) => w.start < -SLACK || w.start > seconds + SLACK || w.end > seconds + 2 * SLACK)) {
+    throw new RecogniserError(id, "bad_response", "word times outside the audio");
+  }
+  const inside = (t: number) => Math.min(Math.max(t, 0), seconds);
+  return words
+    .map((w) => ({ text: w.punctuated_word ?? w.word, start: inside(w.start), end: inside(Math.max(w.start, w.end)), confidence: w.confidence }))
+    .sort((x, y) => x.start - y.start);
 }
 
 export function requestUrl(id: RecogniserId): string {
@@ -45,7 +55,7 @@ export async function transcribe(
         throw new RecogniserError(id, reasonForStatus(response.status), String(response.status));
       }
       const raw: unknown = await response.json();
-      return { words: parseWords(id, raw), raw };
+      return { words: parseWords(id, raw, (wav.byteLength - 44) / BYTES_PER_SECOND), raw };
     } catch (error) {
       const failure = error instanceof RecogniserError ? error
         : new RecogniserError(id, error instanceof DOMException && error.name === "TimeoutError" ? "timeout" : "unavailable", "network");
