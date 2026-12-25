@@ -23,7 +23,8 @@ export function useRecorder(onLevel: (level: number) => void) {
     if (!type || !navigator.mediaDevices) return setState("unsupported");
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+      // Browsers clean up calls by default, and that eats quiet speech. A recording should hold what was in the room.
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
     } catch {
       return setState("denied");
     }
