@@ -113,6 +113,24 @@ test("sound that played is counted, and sound that didn't is not", async ({ page
   await expect.poll(counted, { timeout: 30_000 }).toBeGreaterThan(1);
 });
 
+test("a flag at the very end of a recording plays on repeat too", async ({ page }) => {
+  test.skip(onPhone(page), "the same code as on a laptop");
+  // A slow screen notices the end of the loop late, so the end of the recording always comes first.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 400);
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await page.goto("/s/demo-pause?at=35");
+  const panel = page.getByRole("complementary");
+  await expect(panel.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(panel.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await page.waitForTimeout(9000);
+  await expect(panel.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(panel.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+});
+
 test("the steps on the home page never lie over the section after them", async ({ page }) => {
   test.skip(onPhone(page), "a phone shows them as a plain list");
   for (const [width, height] of [[1280, 585], [1024, 500], [1366, 768]] as const) {

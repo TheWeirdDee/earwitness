@@ -101,10 +101,18 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
       if (element.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) waiting();
     };
     const stopped = () => {
+      // The browser reports a pause late. By then the sound may have been asked for again.
+      if (!element.paused) return;
       arrived();
       cancelAnimationFrame(frame);
       step();
       lastClock = 0;
+      // A loop that runs up to the end of the recording can be stopped there by the browser. It starts over like any other.
+      if (element.ended && region.current) {
+        element.currentTime = region.current.from;
+        element.play().catch(() => setPlaying(false));
+        return;
+      }
       setPlaying(false);
     };
     const jumped = () => {
