@@ -343,7 +343,7 @@ export const evidence = {
       `Constructed test: 10 seconds of room tone placed inside ${recordings} of the recordings above, ${seconds} seconds in all. Whisper wrote ${a} words over it and Nova-3 wrote ${b}.`,
     flagged: (flagged: number, all: number) => `${flagged} of those ${all} were flagged.`,
     quiet: (recordings: number, by: number, words: number, alarms: number) =>
-      `False alarms: the same ${recordings} recordings turned down by ${by} dB. Of ${words} words in the draft, ${alarms} were wrongly marked as written over silence.`,
+      `False alarms: the same ${recordings} recordings turned down by ${by} dB. Of ${words} words in the draft, ${alarms} ${alarms === 1 ? "was" : "were"} wrongly marked as written over silence.`,
   },
   runs: {
     title: "An hour of audio, timed",
