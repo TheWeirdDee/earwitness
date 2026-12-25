@@ -1,0 +1,26 @@
+# private build notes
+internal/
+PRD-earwitness.md
+*earwitness-start.txt
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# assistant files
+CLAUDE.md
+AGENTS.md
+.claude/
+
+# build output
+node_modules/
+.next/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+
+# python
+__pycache__/
+.venv/
