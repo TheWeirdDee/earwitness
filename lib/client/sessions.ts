@@ -6,7 +6,6 @@ import { Gone, Saver, type SaveState } from "./saver";
 
 export interface Loaded { session: Session; peaks: Uint8Array; audioUrl: string }
 
-
 const savers = new Map<string, Saver>();
 
 /** Lets the export page open with decisions the server may still be saving. */
@@ -37,6 +36,7 @@ export async function call<T>(url: string, init?: RequestInit): Promise<T> {
 
 const storageKey = (id: string) => `earwitness:${id}`;
 
+/** Checked by hand, because this runs on the home page and the schema library would weigh more than the page's own code. */
 const isDecision = (d: unknown): d is Decision => typeof d === "object" && d !== null && "kind" in d && (
   d.kind === "nothing_said" || (d.kind === "keep" && "reading" in d && (d.reading === "a" || d.reading === "b")) ||
   (d.kind === "typed" && "text" in d && typeof d.text === "string"));
@@ -119,7 +119,7 @@ const KEEPALIVE_MAX = 60_000;
 
 export interface SaveHandlers { onState(state: SaveState): void; onRemote(progress: Progress): void }
 
-/** Demo decisions stay on this device. Others go to the server, one save at a time. */
+/** Sends the decisions of an uploaded session to the server, one save at a time. */
 export function openSaver(id: string, session: Session, { onState, onRemote }: SaveHandlers): Saver {
   savers.get(id)?.stop();
   const send = async (changes: Progress): Promise<Progress> => {

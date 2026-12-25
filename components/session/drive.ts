@@ -47,8 +47,11 @@ async function prepare(id: string, active: () => boolean) {
 }
 
 /** Does whatever the session still needs. Opening the link again picks up from the parts already done. */
-async function work(id: string, show: (stage: Stage) => void, active: () => boolean): Promise<void> {
+async function work(id: string, show: (stage: Stage) => void, open: () => boolean): Promise<void> {
   const url = `/api/sessions/${id}`;
+  // Three parts are heard at a time. When one finds the session gone, the others stop and say nothing more.
+  let over = false;
+  const active = () => open() && !over;
   try {
     let found = await steady(() => fetchState(id), active);
     if (!active()) return;
@@ -92,6 +95,7 @@ async function work(id: string, show: (stage: Stage) => void, active: () => bool
     const ready = await steady(() => fetchState(id), active);
     show(ready.state === "ready" ? { at: "ready", loaded: ready.loaded } : { at: "stopped", detail: { error: "failed" } });
   } catch (error) {
+    over = true;
     show({ at: "stopped", detail: detailOf(error) });
   }
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { demos, exporting, review } from "@/content/copy";
+import { demos, exporting, processing, review } from "@/content/copy";
 import type { ApiError } from "@/lib/api";
 import { erase, fetchState, fileName, openDemo, remembered, SessionError } from "@/lib/client/sessions";
 import { isDemo } from "@/lib/demos";
@@ -11,13 +11,16 @@ import type { Session } from "@/lib/types";
 import { CopyLink } from "../session/CopyLink";
 import { Opening, Stopped } from "../session/SessionScreen";
 import { Bar } from "../site/Bar";
+import { Lost } from "../site/Lost";
 import { outline, solid } from "../site/styles";
 import { ExportPanel } from "./ExportPanel";
 
-type State = { at: "opening" } | { at: "open"; session: Session } | { at: "stopped"; detail: ApiError } | { at: "deleted" };
+/** `unfinished`: the models or the comparing still have work to do. `unreachable`: the session may be fine, but this time it didn't open. */
+type State = { at: "opening" } | { at: "open"; session: Session } | { at: "stopped"; detail: ApiError } | { at: "unfinished" } | { at: "unreachable" } | { at: "deleted" };
 
 export function ExportScreen({ id }: { id: string }) {
   const [state, setState] = useState<State>({ at: "opening" });
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -26,19 +29,31 @@ export function ExportScreen({ id }: { id: string }) {
       if (known) return { at: "open", session: known.session };
       if (isDemo(id)) return { at: "open", session: (await openDemo(id)).session };
       const found = await fetchState(id);
-      return found.state === "ready" ? { at: "open", session: found.loaded.session } : { at: "stopped", detail: { error: "not_ready" } };
+      return found.state === "ready" ? { at: "open", session: found.loaded.session } : { at: "unfinished" };
     };
     const show = (next: State) => {
       if (active) setState(next);
     };
-    open().then(show, (error: unknown) => show({ at: "stopped", detail: error instanceof SessionError ? error.detail : { error: "failed" } }));
+    open().then(show, (error: unknown) => show(error instanceof SessionError && error.detail.error === "gone" ? { at: "stopped", detail: error.detail } : { at: "unreachable" }));
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, tries]);
 
   if (state.at === "opening") return <Opening />;
   if (state.at === "stopped") return <Stopped detail={state.detail} />;
+  if (state.at === "unfinished") return <Lost title={exporting.unfinished} line={exporting.unfinishedLine}><Link href={`/s/${id}`} className={solid}>{exporting.toSession}</Link></Lost>;
+  if (state.at === "unreachable") {
+    return (
+      <Lost title={exporting.unreachable} line={exporting.unreachableLine}>
+        <button type="button" className={solid} onClick={() => {
+          setState({ at: "opening" });
+          setTries((n) => n + 1);
+        }}>{processing.tryAgain}</button>
+        <Link href={`/s/${id}`} className={outline}>{exporting.toSession}</Link>
+      </Lost>
+    );
+  }
   if (state.at === "deleted") {
     return (
       <div className="wide py-24 sm:py-36" role="status">

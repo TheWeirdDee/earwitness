@@ -1,14 +1,15 @@
 "use client";
 
 import { FileAudio, FileText, type Icon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { footer, landing, local, review } from "@/content/copy";
+import { baseName, saveFile } from "@/lib/client/files";
 import { decodePeaks, type Loaded } from "@/lib/client/sessions";
 import { spoken } from "@/lib/format";
-import { sessionSchema } from "@/lib/server/schema";
+import { sessionSchema } from "@/lib/schema";
 import type { Session, Span } from "@/lib/types";
 import { Page } from "../docs/Prose";
-import { baseName, ExportPanel, saveFile } from "../export/ExportPanel";
+import { ExportPanel } from "../export/ExportPanel";
 import { Review } from "../review/Review";
 import { Bar } from "../site/Bar";
 import { accent, outline, solid } from "../site/styles";
@@ -16,7 +17,7 @@ import { lengthOf } from "../upload/length";
 
 interface LocalFile {
   session: Session; peaks: Uint8Array; packed: string;
-  /** SHA-256 of the recording. Files made before 25 December 2026 don't have it. */
+  /** SHA-256 of the recording. Null in a file from a command without it. */
   sha256: string | null;
 }
 
@@ -67,7 +68,10 @@ export function LocalScreen({ run }: { run: string }) {
   const [copied, setCopied] = useState(false);
   const [loaded, setLoaded] = useState<(Loaded & { packed: string; sha256: string | null }) | null>(null);
   const [exporting, setExporting] = useState(false);
-  const url = loaded?.audioUrl, touched = loaded?.session.spans.some((s) => s.decision !== null) ?? false;
+  const [touched, setTouched] = useState(false);
+  // Playing reports twice a second. The newest decisions wait here, so that doesn't build the transcript again each time.
+  const latest = useRef<Span[] | null>(null);
+  const url = loaded?.audioUrl;
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
@@ -85,7 +89,14 @@ export function LocalScreen({ run }: { run: string }) {
     if (!json || !audio) return;
     setBusy(true);
     setProblem(null);
-    const parsed = parseLocalFile(await json.text()), heard = await lengthOf(audio), print = parsed?.sha256 ? await fingerprint(audio) : null;
+    // A file that changes after it was picked can't be read any more, and the browser says so by failing.
+    const text = await json.text().catch(() => null);
+    if (text === null) {
+      setBusy(false);
+      setJson(undefined);
+      return setProblem(local.changed);
+    }
+    const parsed = parseLocalFile(text), heard = await lengthOf(audio), print = parsed?.sha256 ? await fingerprint(audio) : null;
     setBusy(false);
     if (!parsed) return setProblem(local.wrongFile);
     if (heard.state === "unreadable") return setProblem(local.badAudio);
@@ -93,7 +104,15 @@ export function LocalScreen({ run }: { run: string }) {
     if (print !== null && print !== parsed.sha256) return setProblem(local.otherAudio);
     setLoaded({ ...parsed, audioUrl: URL.createObjectURL(audio) });
   };
-  const change = (spans: Span[]) => setLoaded((now) => (now ? { ...now, session: { ...now.session, spans } } : now));
+  const change = (spans: Span[]) => {
+    latest.current = spans;
+    setTouched(spans.some((s) => s.decision !== null));
+  };
+  const reviewed = (session: Session): Session => ({ ...session, spans: latest.current ?? session.spans });
+  const toExport = () => {
+    setLoaded((now) => (now ? { ...now, session: reviewed(now.session) } : now));
+    setExporting(true);
+  };
 
   if (loaded) {
     const name = audio?.name ?? review.untitled;
@@ -113,11 +132,11 @@ export function LocalScreen({ run }: { run: string }) {
           <span className="flex items-center gap-2 text-pencil">
             {local.tabOnly}
             <button type="button" className="min-h-11 text-ink underline underline-offset-4" onClick={() => saveFile(
-              new Blob([JSON.stringify({ session: loaded.session, peaks: loaded.packed, ...(loaded.sha256 ? { sha256: loaded.sha256 } : {}) })], { type: "application/json" }), `${baseName(name)}.earwitness.json`,
+              new Blob([JSON.stringify({ session: reviewed(loaded.session), peaks: loaded.packed, ...(loaded.sha256 ? { sha256: loaded.sha256 } : {}) })], { type: "application/json" }), `${baseName(name)}.earwitness.json`,
             )}>{local.saveCopy}</button>
           </span>
         )}
-        exportAction={(primary) => <button type="button" onClick={() => setExporting(true)} className={primary ? accent : outline}>{review.export}</button>}
+        exportAction={(primary) => <button type="button" onClick={toExport} className={primary ? accent : outline}>{review.export}</button>}
       />
     );
   }
@@ -125,7 +144,7 @@ export function LocalScreen({ run }: { run: string }) {
     <Page title={local.title} lead={local.lead} sound="phone" art={(
       <figure className="rounded-[1.25rem] border border-ink/15 bg-paper/90 p-5 sm:p-6">
         <figcaption className="text-sm text-pencil">{landing.local.run}</figcaption>
-        <pre tabIndex={0} className="mt-3 overflow-x-auto font-mono text-[0.72rem] leading-[1.75] sm:text-[0.8rem]">{run}</pre>
+        <pre className="mt-3 font-mono text-[0.72rem] leading-[1.75] whitespace-pre-wrap sm:text-[0.78rem]">{run}</pre>
       </figure>
     )}>
       <div className="bg-sheet">

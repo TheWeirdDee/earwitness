@@ -17,7 +17,6 @@ export const nav = {
     { name: "Local mode", href: "/local" },
   ],
   skip: "Skip to content",
-  loading: "Opening",
 } as const;
 
 const REPO = "https://github.com/TheWeirdDee/earwitness";
@@ -79,7 +78,6 @@ export const landing = {
     picture: (time: string) => `The sound at ${time}, drawn as a spectrogram. The outlined part is where the models differ.`,
     play: (time: string) => `Play the moment at ${time}`,
     stop: "Stop",
-    time: "At",
   },
   how: {
     label: "How it works",
@@ -114,7 +112,6 @@ export const landing = {
     claim: "Go straight to the parts in doubt.",
     line: "Every flag is marked on the recording and in the text. Press a key to replay, choose or correct.",
     alt: "The review screen: a transcript with marked words on the left, and the two readings of one word with play and keep buttons on the right.",
-    recordings: "To hear again",
     caption: "The live review workspace. Open it.",
     of: (part: string, all: string) => `${part} of ${all}`,
     noisy: "A bad phone line means more flags. This one needs more than half heard again.",
@@ -124,7 +121,6 @@ export const landing = {
     claim: "We measured what it misses.",
     title: (caught: string, missed: string) => `It flagged ${caught}% of the errors. It missed ${missed}%.`,
     line: (clips: number, speakers: number) => `${clips} clips of Nigerian English read by ${speakers} speakers, checked against transcripts written by people.`,
-    errors: "Errors in the draft",
     audio: "Audio",
     caught: (n: number) => `${n} flagged`,
     missed: (n: number) => `${n} missed`,
@@ -292,7 +288,6 @@ export const review = {
   galleyLabel: "Transcript",
   filterLabel: "Show",
   filters: { open: "To check", no_speech: "No speech", unheard: "No words", minor: "Possibly minor", settled: "Reviewed" },
-  emptyFilter: "Nothing here.",
   find: "Find a word or a time",
   findClear: "Clear the search",
   findNone: "Not found",
@@ -364,6 +359,11 @@ export const exporting = {
     ? "1 flag is still open. The files print both readings there, in brackets."
     : `${n} flags are still open. The files print both readings there, in brackets.`),
   allSettled: "Every flag is settled.",
+  unfinished: "This isn't ready to export yet.",
+  unfinishedLine: "The models haven't finished. The session page shows how far they are, and carries on if they stopped.",
+  unreachable: "This session didn't open.",
+  unreachableLine: "Nothing in it has changed. Check your connection, then try again.",
+  toSession: "Open the session",
   filesTitle: "Files",
   filesLine: "They are made in this browser. Nothing is sent.",
   previewTitle: "What the file says",
@@ -416,6 +416,7 @@ export const local = {
   pickAudio: "The recording it came from",
   choose: "Choose",
   fixed: "This page reads both files in your browser and sends nothing.",
+  changed: "That file changed after you chose it. Choose it again.",
   wrongFile: "This file wasn't made by the Earwitness local command.",
   wrongAudio: (heard: string, expected: string) => `This recording is ${heard} long and the transcript is for one of ${expected}. Choose the recording it was made from.`,
   otherAudio: "This recording is the right length, but it isn't the file the transcript was made from. Choose the original.",
@@ -605,7 +606,6 @@ export const docs = {
     href: "https://arxiv.org/abs/2402.08021",
   },
   creditsTitle: "Credits and licences",
-  creditsHead: { name: "Name", use: "What it does here", licence: "Licence" },
   credits: [
     { name: "GSAP", use: "Motion on the reading pages", licence: "Standard no-charge", href: "https://gsap.com/standard-license" },
     { name: "Lenis, darkroom.engineering", use: "Smooth scrolling on the reading pages", licence: "MIT", href: "https://github.com/darkroomengineering/lenis" },

@@ -3,6 +3,7 @@
 import { ClosedCaptioning, DownloadSimple, FileDoc, FileText, type Icon } from "@phosphor-icons/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { exporting } from "@/content/copy";
+import { baseName, saveFile } from "@/lib/client/files";
 import { splitUnsettled, toDocx } from "@/lib/export/docx";
 import { methodNote, textParagraphs, toSrt, toTxt } from "@/lib/export/text";
 import { countSession } from "@/lib/session/settle";
@@ -18,14 +19,6 @@ async function make(session: Session, format: Format, timecodes: boolean): Promi
   if (format === "txt") return new Blob([toTxt(session, timecodes)], { type: "text/plain;charset=utf-8" });
   return new Blob([toSrt(session)], { type: "application/x-subrip;charset=utf-8" });
 }
-
-export function saveFile(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  Object.assign(document.createElement("a"), { href: url, download: name }).click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
-export const baseName = (name: string) => name.replace(/\.[^.]{1,5}$/, "").replace(/[\\/:*?"<>|]+/g, " ").trim() || "interview";
 
 /** The file cards beside the page they make. */
 export function ExportPanel({ session, name, children }: { session: Session; name: string; children?: ReactNode }) {

@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 /** These run the built site in a real browser with the public examples. No key, no upload and no private recording is involved. */
@@ -169,6 +169,64 @@ test("local mode refuses a file that isn't its own", async ({ page }) => {
   await audio?.setInputFiles("public/demo/pause/audio.m4a");
   await page.getByRole("button", { name: "Open the session" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("wasn't made by the Earwitness local command");
+});
+
+/** The pause example as the offline command would have written it, so local mode can be tested with a recording that is in the repo. */
+async function localFile(): Promise<string> {
+  const { session, peaks } = JSON.parse(await readFile("public/demo/pause/session.json", "utf8")) as { session: object; peaks: string };
+  return JSON.stringify({ session: { ...session, source: "local" }, peaks });
+}
+
+test("local mode keeps what was decided through playing, exporting and saving a copy", async ({ page }) => {
+  await page.goto("/local");
+  const [json, audio] = await page.locator("input[type=file]").all();
+  await json?.setInputFiles({ name: "clip.earwitness.json", mimeType: "application/json", buffer: Buffer.from(await localFile()) });
+  await audio?.setInputFiles("public/demo/pause/audio.m4a");
+  await page.getByRole("button", { name: "Open the session" }).click();
+  await expect(reviewed(page)).toHaveText(/^0 of 5/);
+  if (!onPhone(page)) {
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(2000);
+  } else await page.locator("[data-span]").first().click();
+  await page.getByRole("button", { name: /^Keep Nova-3/ }).click();
+  await expect(reviewed(page)).toHaveText(/^1 of 5/);
+  const [copy] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a copy" }).click()]);
+  const saved = JSON.parse(await readFile(await copy.path(), "utf8")) as { session: { spans: Array<{ decision: object | null }> } };
+  expect(saved.session.spans.filter((s) => s.decision !== null)).toHaveLength(1);
+  await page.getByRole("button", { name: "Export" }).first().click();
+  await expect(page.getByText("4 flags are still open.")).toBeVisible();
+  await page.getByRole("button", { name: "Back to review" }).click();
+  await expect(reviewed(page)).toHaveText(/^1 of 5/);
+});
+
+test("local mode asks for a file again if it changed after it was picked", async ({ page }, info) => {
+  const file = info.outputPath("clip.earwitness.json");
+  await writeFile(file, await localFile());
+  await page.goto("/local");
+  const [json, audio] = await page.locator("input[type=file]").all();
+  await json?.setInputFiles(file);
+  await audio?.setInputFiles("public/demo/pause/audio.m4a");
+  await writeFile(file, `${await localFile()}   `);
+  await page.getByRole("button", { name: "Open the session" }).click();
+  await expect(page.getByText("That file changed after you chose it. Choose it again.")).toBeVisible();
+  await json?.setInputFiles(file);
+  await page.getByRole("button", { name: "Open the session" }).click();
+  await expect(reviewed(page)).toBeVisible();
+});
+
+test("the export page says what is really going on", async ({ page }) => {
+  const id = "0123456789abcdef0123456789abcdef";
+  let answer: { status: number; json: object } = { status: 200, json: { state: "preparing" } };
+  await page.route(`**/api/sessions/${id}`, (route) => route.fulfill(answer));
+  await page.goto(`/s/${id}/export`);
+  await expect(page.getByRole("heading", { name: "This isn't ready to export yet." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open the session" })).toHaveAttribute("href", `/s/${id}`);
+  answer = { status: 500, json: { error: "failed" } };
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "This session didn't open." })).toBeVisible();
+  answer = { status: 410, json: { error: "gone" } };
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("link", { name: "Transcribe a recording" })).toBeVisible();
 });
 
 test("nothing is sent before a file is chosen and permission is given", async ({ page }) => {
