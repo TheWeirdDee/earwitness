@@ -221,7 +221,7 @@ function Review({ recordings }: { recordings: Array<{ href: string; name: string
           </ul>
           <p className="mt-3 text-sm text-pencil">{copy.noisy}</p>
         </div>
-        <Link href="/s/demo-phone?at=205" className="block overflow-hidden rounded-[1.25rem] border border-ink/15 shadow-[0_40px_80px_-40px_rgb(32_33_35/0.45)] lg:-mr-10 xl:-mr-16"><Image src={shot} alt={copy.alt} sizes="(min-width: 64rem) 64vw, 95vw" className="w-full" /></Link>
+        <Link href="/s/demo-phone?at=205" className="block overflow-hidden rounded-[1.25rem] border border-ink/15 shadow-[0_40px_80px_-40px_rgb(32_33_35/0.45)]"><Image src={shot} alt={copy.alt} sizes="(min-width: 64rem) 64vw, 95vw" className="w-full" /></Link>
       </div>
     </section>
   );
