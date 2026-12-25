@@ -18,7 +18,8 @@
     "session": "tsx scripts/demo/run.ts",
     "demo": "tsx --env-file=.env.local scripts/demo/publish.ts",
     "evidence": "tsx --env-file=.env.local scripts/evidence/run.ts",
-    "fixtures": "tsx scripts/fixtures.ts"
+    "fixtures": "tsx scripts/fixtures.ts",
+    "sound": "tsx scripts/sound.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
