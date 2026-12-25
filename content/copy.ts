@@ -207,7 +207,7 @@ export const review = {
   ],
   counter: (settled: number, total: number, left: string, length: string) =>
     `${settled} of ${total} settled. ${left} left to listen, of ${length}.`,
-  landingCounter: (listen: number, total: number) => `Re-listen to ${listen} of ${total} minutes`,
+  relisten: (part: string) => `Re-listen to ${part}`,
   nothingTitle: "Nothing to re-listen to",
   filters: { substantive: "Substantive first", all: "All", silence: "Silence", trivial: "Trivial" },
   bulk: (n: number) => `Accept reading A for all ${n} trivial spans`,

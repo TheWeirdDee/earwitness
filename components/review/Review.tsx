@@ -4,7 +4,7 @@ import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { review } from "@/content/copy";
-import { minutes, spoken } from "@/lib/format";
+import { partOf, spoken } from "@/lib/format";
 import { coveredSeconds, PAD } from "@/lib/session/settle";
 import type { Session, Span } from "@/lib/types";
 import { Galley } from "./Galley";
@@ -160,7 +160,7 @@ export function Review({ session, peaks, audioUrl, notice, saveFailed = false, o
       <header className="flex items-end justify-between gap-x-6 gap-y-3 pt-4 pb-4 sm:pt-5">
         <div>
           <h1 className="text-[1.6rem] leading-tight font-medium tracking-tight text-balance sm:text-4xl">
-            {spans.length === 0 ? review.nothingTitle : review.landingCounter(minutes(flagged), minutes(session.durationSeconds))}
+            {spans.length === 0 ? review.nothingTitle : review.relisten(partOf(flagged, session.durationSeconds))}
           </h1>
           {spans.length > 0 && (
             <p aria-live="polite" className={`mt-1.5 font-mono text-[0.8125rem] tabular-nums ${done ? "text-editor" : "text-pencil"}`}>
