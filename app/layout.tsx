@@ -1,18 +1,30 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
-import { site } from "@/content/copy";
+import { Header } from "@/components/site/Header";
+import { landing, site } from "@/content/copy";
 import "./globals.css";
 
-const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader" });
+const newsreader = Newsreader({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-newsreader" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
 
-export const metadata: Metadata = { title: site.name, description: site.line };
+export const metadata: Metadata = {
+  metadataBase: new URL("https://earwitness-three.vercel.app"),
+  title: { default: `${site.name}. ${site.line}`, template: `%s | ${site.name}` },
+  description: `${site.line} ${landing.hero.line}`,
+  openGraph: { title: site.name, description: site.line, type: "website" },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = { themeColor: "#f6f1e7" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${newsreader.variable} ${plexMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <Header />
+        <main id="main">{children}</main>
+      </body>
     </html>
   );
 }
