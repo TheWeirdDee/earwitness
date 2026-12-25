@@ -92,6 +92,14 @@ function isCaught(error: ScoredError, spans: readonly Span[]): boolean {
     : (error.from + error.to) / 2 >= s.start - slack && (error.from + error.to) / 2 <= s.end + slack);
 }
 
+/** The commit this ran at, read from .git itself. */
+function commit(): string {
+  const head = readFileSync(".git/HEAD", "utf8").trim(), ref = head.startsWith("ref: ") ? head.slice(5) : null;
+  if (ref === null) return head;
+  if (existsSync(`.git/${ref}`)) return readFileSync(`.git/${ref}`, "utf8").trim();
+  return readFileSync(".git/packed-refs", "utf8").split("\n").find((line) => line.endsWith(` ${ref}`))?.split(" ")[0] ?? "unknown";
+}
+
 const clips = await loadDataset();
 const speakers = [...new Set(clips.map((c) => c.speaker))].map((speaker) => ({ speaker, clips: clips.filter((c) => c.speaker === speaker) }));
 console.log(`${clips.length} clips from ${speakers.length} speakers`);
@@ -206,7 +214,7 @@ const refusal = await listen(asWav(sample), 0, { a: key, b: "" }).then(
 );
 
 const results: Evidence = evidenceSchema.parse({
-  commit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), date: new Date().toISOString(),
+  commit: commit(), date: new Date().toISOString(),
   models: { ...RECOGNISERS, sorter: SORTER_MODEL }, accented,
   silence: {
     real: {

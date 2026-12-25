@@ -1,6 +1,6 @@
 {
- "commit": "29a011fa882b9ea48bf671ccfd09e1e048242e4d",
- "date": "2026-12-25T15:11:59.731Z",
+ "commit": "5ce0ed1c49cc70b0d0813863bbc983ead8eb6c4c",
+ "date": "2026-12-25T15:19:29.339Z",
  "models": {
   "a": "OpenAI Whisper large-v2",
   "b": "Deepgram Nova-3",
