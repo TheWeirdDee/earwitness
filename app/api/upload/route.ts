@@ -5,6 +5,11 @@ import { fail, ok } from "@/lib/server/respond";
 
 const PATH = /^s\/[0-9a-f]{32}\/original-[17]d\.(mp3|m4a|wav|ogg|webm|flac)$/;
 
+/** Says whether there is room left today, so the page can tell a full day from a dropped connection. */
+export async function GET() {
+  return (await hasBudget()) ? ok({ open: true }) : fail({ error: "over_budget" });
+}
+
 /** Hands the browser a one-file upload token. The audio itself never passes through here. */
 export async function POST(request: Request) {
   try {
