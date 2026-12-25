@@ -73,9 +73,9 @@ def main() -> None:
     with step("Reading the audio"):
         try:
             samples = read_audio(path)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError):
             print()
-            raise SystemExit(f"That isn't an audio file we can read: {error}") from None
+            raise SystemExit("That isn't an audio file we can read.") from None
     sound = samples.astype(np.float32) / 32768
     with step("Finding silence"):
         speech = find_speech(sound)
