@@ -1,4 +1,4 @@
-import { weightyTokens } from "../align/normalise";
+import { normalise, weightyTokens } from "../align/normalise";
 import { sortDisputes, type Dispute } from "../sorter/sorter";
 import type { Span, Word } from "../types";
 import { textOf } from "./settle";
@@ -13,11 +13,16 @@ export function disputesOf(spans: readonly Span[], agreed: readonly Word[]): Dis
   }));
 }
 
-/** Code has the last word: a changed number or negation, or a run of missing words, is never trivial. */
+/** The capitalised words of a reading, run together so "Non-stop" and "Nonstop" are one. */
+const names = (words: readonly Word[]) =>
+  words.filter((w) => /^[^\p{L}]*\p{Lu}/u.test(w.text) && w.text !== "I").map((w) => normalise(w.text)).join("").replaceAll(" ", "");
+
+/** Code has the last word: a changed number, name or negation, or a run of missing words, is never trivial. */
 export function guard(span: Pick<Span, "a" | "b">, label: Span["label"]): Span["label"] {
   if (label !== "trivial") return label;
-  const a = textOf(span.a), b = textOf(span.b);
-  return weightyTokens(a) !== weightyTokens(b) || Math.abs(span.a.length - span.b.length) > 3 ? "substantive" : label;
+  const a = names(span.a), b = names(span.b), renamed = a !== "" && b !== "" && a !== b;
+  const reweighed = weightyTokens(textOf(span.a)) !== weightyTokens(textOf(span.b));
+  return renamed || reweighed || Math.abs(span.a.length - span.b.length) > 3 ? "substantive" : label;
 }
 
 /** Tags disputes. Any failure leaves the rest untagged, and review works the same without tags. */
