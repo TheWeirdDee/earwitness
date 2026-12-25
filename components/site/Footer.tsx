@@ -2,6 +2,9 @@ import Link from "next/link";
 import { footer } from "@/content/copy";
 import { Mark } from "./Mark";
 
+const line = "flex min-h-10 items-center hover:underline hover:underline-offset-4";
+const isPage = (href: string) => href.startsWith("/") && !href.endsWith(".json");
+
 export function Footer() {
   return (
     <footer className="border-t border-ink/10">
@@ -15,7 +18,7 @@ export function Footer() {
             <nav key={g.name} aria-label={g.name}>
               <p className="text-sm text-pencil">{g.name}</p>
               <ul className="mt-2">
-                {g.links.map((l) => <li key={l.href}><Link href={l.href} className="flex min-h-10 items-center hover:underline hover:underline-offset-4">{l.name}</Link></li>)}
+                {g.links.map((l) => <li key={l.href}>{isPage(l.href) ? <Link href={l.href} className={line}>{l.name}</Link> : <a href={l.href} className={line}>{l.name}</a>}</li>)}
               </ul>
             </nav>
           ))}

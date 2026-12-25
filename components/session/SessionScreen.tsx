@@ -9,6 +9,7 @@ import { fetchState, fileName, forgetDemo, isDemo, openDemo, openSaver, remember
 import { progressOf } from "@/lib/session/progress";
 import type { Progress, Span } from "@/lib/types";
 import { Review } from "../review/Review";
+import { Lost } from "../site/Lost";
 import { accent, outline, solid } from "../site/styles";
 import { drive, type Stage } from "./drive";
 import { Processing } from "./Processing";
@@ -26,14 +27,11 @@ export function sentenceFor(detail: ApiError): string {
 export function Stopped({ detail, onRetry }: { detail: ApiError; onRetry?: () => void }) {
   const final = ["gone", "too_long", "unreadable", "over_budget"].includes(detail.error);
   return (
-    <div className="wide py-24 sm:py-36" role="alert">
-      <h1 className="claim max-w-[24ch] text-[clamp(2.1rem,4.6vw,3.5rem)]">{sentenceFor(detail)}</h1>
-      <div className="mt-8">
-        {final || !onRetry
-          ? <Link href="/new" className={solid}>{review.startAgain}</Link>
-          : <button type="button" onClick={onRetry} className={solid}>{processing.tryAgain}</button>}
-      </div>
-    </div>
+    <Lost title={sentenceFor(detail)}>
+      {final || !onRetry
+        ? <Link href="/new" className={solid}>{review.startAgain}</Link>
+        : <button type="button" onClick={onRetry} className={solid}>{processing.tryAgain}</button>}
+    </Lost>
   );
 }
 
