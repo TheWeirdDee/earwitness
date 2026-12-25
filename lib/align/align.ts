@@ -21,36 +21,71 @@ function tokenise(words: readonly Word[]): Token[] {
   return out;
 }
 
-const gap = (x: Token, y: Token) => Math.abs((x.start + x.end) / 2 - (y.start + y.end) / 2);
+const middle = (t: Token) => (t.start + t.end) / 2;
+const gap = (x: Token, y: Token) => Math.abs(middle(x) - middle(y));
+
+/** For each token of `a`, the only stretch of `b` it could match. Both edges never move backwards. */
+function reach(a: Token[], b: Token[], tolerance: number): { lo: Int32Array; hi: Int32Array } {
+  const n = a.length, m = b.length;
+  const latest = new Float64Array(m), earliest = new Float64Array(m);
+  b.forEach((t, j) => (latest[j] = Math.max(middle(t), latest[j - 1] ?? -Infinity)));
+  for (let j = m - 1; j >= 0; j--) earliest[j] = Math.min(middle(b[j] ?? { text: "", word: 0, start: 0, end: 0 }), earliest[j + 1] ?? Infinity);
+  const first = (list: Float64Array, test: (x: number) => boolean) => {
+    let from = 0, to = m;
+    while (from < to) {
+      const at = (from + to) >> 1;
+      if (test(list[at] ?? 0)) to = at;
+      else from = at + 1;
+    }
+    return from;
+  };
+  const lo = new Int32Array(n + 1).fill(m), hi = new Int32Array(n + 1).fill(m);
+  a.forEach((t, i) => (hi[i] = Math.max(first(earliest, (x) => x > middle(t) + tolerance), hi[i - 1] ?? 0)));
+  for (let i = n - 1; i >= 0; i--) {
+    const t = a[i];
+    lo[i] = Math.min(t ? first(latest, (x) => x >= middle(t) - tolerance) : m, lo[i + 1] ?? m);
+  }
+  return { lo, hi };
+}
 
 /**
  * Global alignment over normalised tokens. Returns matched token pairs in order.
  * Lexicographic goal: most matches, then least total clock distance between them.
+ * Only the band of pairs within the tolerance is stored, so a 90-minute file fits in memory.
  */
 function matchTokens(a: Token[], b: Token[], tolerance: number): Array<[number, number]> {
-  const n = a.length, m = b.length, w = m + 1;
+  const n = a.length, m = b.length;
   // One match is worth more than any possible sum of clock distances.
   const reward = (Math.min(n, m) + 1) * (tolerance + 1);
-  const score = new Float64Array((n + 1) * w);
+  const { lo, hi } = reach(a, b, tolerance);
+  const rows: Float64Array[] = Array.from({ length: n + 1 }, () => new Float64Array(0));
+  // Left of a row's band nothing can match any more. Right of it, this token can't match, so the next row decides.
+  const score = (i: number, j: number): number => {
+    let row = i;
+    while (row < n && j > (hi[row] ?? m)) row++;
+    if (row >= n || j >= m) return 0;
+    const from = lo[row] ?? m;
+    return rows[row]?.[Math.max(j, from) - from] ?? 0;
+  };
   for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      let best = Math.max(score[(i + 1) * w + j] ?? 0, score[i * w + j + 1] ?? 0);
-      const x = a[i], y = b[j];
-      if (x && y && x.text === y.text && gap(x, y) <= tolerance) {
-        best = Math.max(best, (score[(i + 1) * w + j + 1] ?? 0) + reward - gap(x, y));
-      }
-      score[i * w + j] = best;
+    const from = lo[i] ?? m, to = hi[i] ?? m, row = new Float64Array(Math.max(0, to - from) + 1), x = a[i];
+    rows[i] = row;
+    row[to - from] = score(i + 1, to);
+    for (let j = to - 1; j >= from; j--) {
+      let best = Math.max(score(i + 1, j), row[j + 1 - from] ?? 0);
+      const y = b[j];
+      if (x && y && x.text === y.text && gap(x, y) <= tolerance) best = Math.max(best, score(i + 1, j + 1) + reward - gap(x, y));
+      row[j - from] = best;
     }
   }
   const pairs: Array<[number, number]> = [];
   let i = 0, j = 0;
   while (i < n && j < m) {
-    const x = a[i], y = b[j], here = score[i * w + j] ?? 0;
+    const x = a[i], y = b[j];
     if (!x || !y) break;
-    if (x.text === y.text && gap(x, y) <= tolerance &&
-        Math.abs(here - ((score[(i + 1) * w + j + 1] ?? 0) + reward - gap(x, y))) < 1e-6) {
+    if (x.text === y.text && gap(x, y) <= tolerance && Math.abs(score(i, j) - (score(i + 1, j + 1) + reward - gap(x, y))) < 1e-6) {
       pairs.push([i++, j++]);
-    } else if ((score[(i + 1) * w + j] ?? 0) >= (score[i * w + j + 1] ?? 0)) i++;
+    } else if (score(i + 1, j) >= score(i, j + 1)) i++;
     else j++;
   }
   return pairs;
