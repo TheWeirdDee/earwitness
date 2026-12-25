@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { nav } from "@/content/copy";
 import { Mark } from "./Mark";
 
-const start = "inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium whitespace-nowrap text-paper hover:bg-ink/85 sm:px-5 sm:text-[0.95rem]";
+const start = "inline-flex min-h-11 items-center rounded-xl bg-ink px-3 text-sm font-medium min-[24rem]:px-4 whitespace-nowrap text-paper hover:bg-ink/85 sm:px-5 sm:text-[0.95rem]";
 
 export function Header() {
   const path = usePathname(), [openOn, setOpenOn] = useState<string | null>(null), box = useRef<HTMLDivElement>(null), toggle = useRef<HTMLButtonElement>(null);
@@ -35,8 +35,8 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-ink focus:p-3 focus:text-paper">{nav.skip}</a>
-      <div ref={box} className="wide flex h-[4.5rem] items-center justify-between gap-4">
-        <Link href="/" className="flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-[-0.02em]"><Mark /><span className="max-[22.5rem]:sr-only">{nav.home}</span></Link>
+      <div ref={box} className="wide flex h-[4.5rem] items-center justify-between gap-2 sm:gap-4">
+        <Link href="/" className="flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-[-0.02em]"><Mark /><span className="max-[22rem]:sr-only">{nav.home}</span></Link>
         <nav aria-label={nav.label} className="hidden lg:block">
           <ul className="flex gap-1">
             {nav.links.map((l) => (

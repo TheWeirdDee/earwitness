@@ -115,7 +115,7 @@ export function Inspector(props: InspectorProps) {
             const name = shortName(session.recognisers[id]), kept = chosen?.kind === "keep" && chosen.reading === id;
             return (
               <button
-                key={id} type="button" aria-pressed={kept} aria-label={`${review.keep(name)}: ${textOf(span[id]) || review.noWords}`} onClick={() => props.onDecide({ kind: "keep", reading: id })}
+                key={id} type="button" aria-pressed={kept} onClick={() => props.onDecide({ kind: "keep", reading: id })}
                 className={`rounded-xl border px-4 pt-1.5 pb-2 text-left transition-colors ${kept ? "border-editor bg-editor/8" : "border-ink/20 hover:border-ink/60 hover:bg-ink/3"}`}
               >
                 <span className="flex items-center justify-between gap-3 text-sm text-pencil">{review.keep(name)} <Key>{id === "a" ? "1" : "2"}</Key></span>

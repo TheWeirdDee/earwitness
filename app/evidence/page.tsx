@@ -121,7 +121,7 @@ export default function EvidencePage() {
 
       <Across title={copy.runs.title} line={copy.runs.line(Math.round(runs.long.minutes), spoken(last))} tone="sheet">
         <Timed runs={runs} />
-        <div className="mt-9 grid gap-3.5 lg:grid-cols-2">
+        <div className="mt-9 grid grid-cols-1 gap-3.5 lg:grid-cols-2">
           <div className="rounded-[1.25rem] border border-ink/12 bg-paper p-6 sm:p-7">
             <h3 className="text-xl font-medium">{copy.sorter.title}</h3>
             <p className="mt-3 text-[2.6rem] leading-none font-medium tracking-[-0.04em] text-correction">{copy.sorter.value(accented.trivialHidingErrors, accented.trivial)}</p>
@@ -129,7 +129,7 @@ export default function EvidencePage() {
           </div>
           <div className="flex flex-col justify-between rounded-[1.25rem] border border-ink/12 bg-paper p-6 sm:p-7">
             <div><h3 className="text-xl font-medium">{copy.runs.refusalTitle}</h3><p className="mt-3 text-pencil">{copy.runs.refusal}</p></div>
-            <pre className={`mt-5 ${terminal}`}>{runs.refusal.answer}</pre>
+            <pre tabIndex={0} className={`mt-5 ${terminal}`}>{runs.refusal.answer}</pre>
           </div>
         </div>
       </Across>

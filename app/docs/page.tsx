@@ -68,7 +68,7 @@ export default function DocsPage() {
       </Across>
 
       <Part title={copy.localTitle} id="local" line={copy.localLead} aside={<Unplugged className="mt-6 w-full max-w-sm" />}>
-        <pre className={terminal}>{copy.localCommands}</pre>
+        <pre tabIndex={0} className={terminal}>{copy.localCommands}</pre>
         <div className="mt-6 grid gap-x-12 gap-y-4 text-lg leading-relaxed sm:grid-cols-2">{copy.localText.map((t) => <p key={t}>{t}</p>)}</div>
         <Link className={`${outline} mt-6`} href="/local">{copy.localLink}</Link>
       </Part>

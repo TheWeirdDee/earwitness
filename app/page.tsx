@@ -286,7 +286,7 @@ function Local() {
               </ol>
             </div>
           ))}
-          <pre className="overflow-x-auto rounded-[1.25rem] border border-ink/12 p-5 font-mono text-[0.72rem] leading-[1.8] text-ink/90 sm:col-span-2 sm:p-6 sm:text-[0.82rem]">{readLocalRun()}</pre>
+          <pre tabIndex={0} className="overflow-x-auto rounded-[1.25rem] border border-ink/12 p-5 font-mono text-[0.72rem] leading-[1.8] text-ink/90 sm:col-span-2 sm:p-6 sm:text-[0.82rem]">{readLocalRun()}</pre>
         </div>
       </div>
     </section>

@@ -117,7 +117,7 @@ export function LocalScreen() {
             {local.make.map((step, i) => <li key={step} className="flex gap-4"><span className="font-mono text-pencil">{i + 1}</span><span className="max-w-[48ch]">{step}</span></li>)}
           </ol>
           <div className="mt-6 flex items-start justify-between gap-3 rounded-2xl bg-ink p-4 text-paper">
-            <pre className="min-w-0 overflow-x-auto py-2 font-mono text-sm leading-relaxed">{local.command}</pre>
+            <pre tabIndex={0} className="min-w-0 overflow-x-auto py-2 font-mono text-sm leading-relaxed">{local.command}</pre>
             <button type="button" className="min-h-11 shrink-0 rounded-xl px-3 text-sm hover:bg-paper/12" onClick={() => void navigator.clipboard.writeText(local.command).then(() => setCopied(true), () => undefined)}>{copied ? local.copied : local.copy}</button>
           </div>
           <a href={`${footer.repo.href}/tree/main/local`} className="mt-2 inline-flex min-h-11 items-center underline underline-offset-4">{local.source}</a>

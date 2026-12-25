@@ -58,10 +58,10 @@ export function ExportPanel({ session, name, children }: { session: Session; nam
           <ul className="mt-4 space-y-2.5">
             {FORMATS.map(([format, Glyph]) => (
               <li key={format}>
-                <button type="button" onClick={() => void download(format)} disabled={busy !== null} aria-label={exporting.download(exporting.files[format].name)} className="flex w-full items-center gap-4 rounded-2xl border border-ink/15 bg-sheet px-4 py-3.5 text-left transition-colors hover:border-ink/60 disabled:opacity-60">
+                <button type="button" onClick={() => void download(format)} disabled={busy !== null} className="flex w-full items-center gap-4 rounded-2xl border border-ink/15 bg-sheet px-4 py-3.5 text-left transition-colors hover:border-ink/60 disabled:opacity-60">
                   <Glyph size={30} weight="light" aria-hidden className="shrink-0" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-lg leading-snug font-medium">{exporting.files[format].name}</span>
+                    <span className="block text-lg leading-snug font-medium"><span className="sr-only">{exporting.download} </span>{exporting.files[format].name}</span>
                     <span className="block text-[0.9rem] text-pencil">{busy === format ? exporting.preparing : exporting.files[format].line}</span>
                   </span>
                   <DownloadSimple size={20} aria-hidden className="shrink-0" />

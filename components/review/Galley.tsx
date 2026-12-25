@@ -11,7 +11,7 @@ import type { Player } from "./usePlayer";
 /** What a flagged span looks like in the text: struck, underlined, inserted or settled. */
 export function MarkedSpan({ span, current }: { span: Span; current: boolean }) {
   const draft = textOf(span.a), other = textOf(span.b), settled = settledText(span);
-  const ring = current ? "rounded-md bg-[color-mix(in_srgb,currentColor_13%,transparent)] outline-2 outline-offset-3 outline-current" : "hover:bg-[color-mix(in_srgb,currentColor_9%,transparent)] rounded-md";
+  const ring = current ? "rounded-md bg-[color-mix(in_srgb,currentColor_8%,transparent)] outline-2 outline-offset-3 outline-current" : "hover:bg-[color-mix(in_srgb,currentColor_9%,transparent)] rounded-md";
 
   if (settled !== null) {
     return (
@@ -85,7 +85,9 @@ const Block = memo(function Block({ paragraph, selected }: { paragraph: Paragrap
 export function reveal(element: Element | null | undefined, smooth = true) {
   if (!element) return;
   const wide = window.matchMedia("(min-width: 64rem)").matches, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const box = element.getBoundingClientRect(), top = wide ? 220 : 150, bottom = window.innerHeight * (wide ? 0.82 : 0.42);
+  // On a phone the readings slide up over the page, so what counts as visible ends where they begin.
+  const sheet = document.querySelector("aside")?.getBoundingClientRect().top ?? window.innerHeight;
+  const box = element.getBoundingClientRect(), top = wide ? 220 : 150, bottom = wide ? window.innerHeight * 0.82 : sheet - 12;
   if (box.height > 0 && box.top >= top && box.bottom <= bottom) return;
   element.scrollIntoView({ block: wide ? "center" : "start", behavior: smooth && !still ? "smooth" : "auto" });
 }
@@ -127,9 +129,15 @@ export function Galley({ root, session, selected, player, onSelect }: Props) {
 
   const first = useRef(true);
   useEffect(() => {
-    const smooth = !first.current;
+    const go = (smooth: boolean) => reveal(root.current?.querySelector(`[data-span="${selected}"]`), smooth);
+    if (!first.current) return go(true);
+    // The first time, wait for the typeface. The lines break differently once it arrives.
+    let here = true;
     first.current = false;
-    reveal(root.current?.querySelector(`[data-span="${selected}"]`), smooth);
+    void document.fonts.ready.then(() => here && go(false));
+    return () => {
+      here = false;
+    };
   }, [root, selected]);
 
   const open = (target: EventTarget) => {

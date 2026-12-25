@@ -348,7 +348,7 @@ export const exporting = {
   timecodes: "Start each paragraph with its time",
   back: "Back to review",
   preparing: "Making the file",
-  download: (name: string) => `Download ${name}`,
+  download: "Download",
   made: (name: string) => `${name} downloaded.`,
   failed: "The file couldn't be made. Try again.",
   open: (n: number) => (n === 1
