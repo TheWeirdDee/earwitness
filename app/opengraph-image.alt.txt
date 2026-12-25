@@ -1,0 +1,1 @@
+Earwitness. Two models listen. You check what they disagree on. Whisper heard "shoes have" and Nova-3 heard "fuel".
