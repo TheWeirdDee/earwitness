@@ -2,7 +2,7 @@
 
 **Catch transcription mistakes before you quote them.** Two speech models transcribe the same interview. Earwitness flags disagreements and words over silence, so you can listen and decide.
 
-**[Open the site](https://earwitness-three.vercel.app)** · [Hear a real disagreement](https://earwitness-three.vercel.app/s/demo-phone?at=205) · [Hear an invented sentence](https://earwitness-three.vercel.app/s/demo-pause) · [Evidence](https://earwitness-three.vercel.app/evidence) ([raw data](public/evidence/results.json)) · [How it works](https://earwitness-three.vercel.app/docs)
+**[Open the site](https://earwitness-three.vercel.app)** · **[Watch the video, 2:39](https://www.youtube.com/watch?v=ZT9EXwX34dI)** · [Hear a real disagreement](https://earwitness-three.vercel.app/s/demo-phone?at=205) · [Hear an invented sentence](https://earwitness-three.vercel.app/s/demo-pause) · [Evidence](https://earwitness-three.vercel.app/evidence) ([raw data](public/evidence/results.json)) · [How it works](https://earwitness-three.vercel.app/docs)
 
 No sign-up, and no key needed for the examples.
 
@@ -10,11 +10,22 @@ No sign-up, and no key needed for the examples.
 
 ## The problem
 
-Students and researchers transcribe their interviews with AI. The transcript looks finished, but some words are wrong and nothing shows which ones. Sometimes a model writes a sentence nobody said. So people listen to the whole hour again.
+Students, researchers and journalists transcribe their interviews with AI. The transcript looks finished, but some words are wrong and nothing shows which ones. Bad phone lines and accents make it worse. Sometimes a model writes a whole sentence nobody said: a [2024 study](https://arxiv.org/abs/2402.08021) found this in about 1% of the transcriptions it checked. So people either listen to the whole hour again, or risk quoting something that was never said.
 
-Earwitness gives the recording to two different speech models and compares what they wrote. Where they disagree, or where a model wrote words over silence, it plays you those seconds and you decide. Agreement is not proof: when both models make the same mistake, nothing is flagged.
+## The solution
+
+Earwitness gives the recording to two different speech models and compares what they wrote. Where they disagree, or where a model wrote words over silence, it plays you those seconds and you decide. You export a transcript with a note on what was checked and what is still open. Agreement is not proof: when both models make the same mistake, nothing is flagged.
 
 In the example above, one model heard "the prices of **shoes have** skyrocketed" and the other heard "the prices of **fuel** skyrocketed". The interview is about fuel.
+
+## Who it helps, and how
+
+- **Researchers and students** can check a quotation against the sound before it goes into a thesis, and show in the method note how the transcript was checked.
+- **Journalists** can find the risky words in an interview quickly, instead of trusting a clean-looking page.
+- **People who are interviewed** are less likely to be misquoted, above all when their accent is one that speech models handle badly.
+- **Anyone with a sensitive recording** can do the same work on their own computer, with nothing uploaded.
+
+In our test on Nigerian English, 62% of the errors sat inside 18% of the audio. The [evidence](#what-we-measured) shows how that was measured, and what it misses.
 
 ## Try it in 30 seconds
 
@@ -24,6 +35,29 @@ In the example above, one model heard "the prices of **shoes have** skyrocketed"
 4. Choose **Export**. The Word file ends with a note on what you played, corrected and left open.
 
 The three examples are saved results of real runs, so they open at once and always look the same. A recording you add at [/new](https://earwitness-three.vercel.app/new) goes through both models live, up to 90 minutes, and its result can differ from run to run. To try that without a recording of your own, download [this 35-second clip](https://earwitness-three.vercel.app/demo/pause/audio.m4a) (Olaniyan Olushola, CC BY-SA 4.0). It was ready 13 seconds after the upload when we last tried it.
+
+## How it uses AI
+
+Earwitness depends on AI for the listening, and keeps it away from the final word. Four models do four separate jobs:
+
+1. **Two speech recognisers write the transcripts.** OpenAI's Whisper large-v2 and Deepgram's Nova-3 each hear the whole recording and never see each other's words. Comparing two unrelated models is what makes a hidden mistake visible.
+2. **A voice detector looks for speech.** Silero VAD hears the sound and never sees a word, so it can show when a recogniser wrote words over silence.
+3. **A small language model sorts the list.** gpt-oss-20b reads only the disputed words with a few around them, and answers with a tag: possibly minor, or not. It can't write or change the transcript.
+4. **Offline, two more recognisers do the same work.** Whisper small.en and NVIDIA's Parakeet run on your own computer.
+
+The comparing between them is plain code, so the same input always gives the same flags. A person settles every one.
+
+| | What we use |
+|---|---|
+| AI services | [Deepgram API](https://deepgram.com) for Whisper large-v2 and Nova-3, [Groq API](https://groq.com) for gpt-oss-20b |
+| AI on our server | Silero VAD, through ONNX Runtime |
+| AI on your computer | faster-whisper for Whisper small.en, sherpa-onnx for Parakeet TDT 0.6B v2, Silero VAD |
+| Site | Next.js, React, TypeScript, Tailwind CSS, on Vercel with private Vercel Blob storage |
+| Sound and files | FFmpeg, docx |
+| Checks | Vitest, Playwright, pytest, GitHub Actions |
+| Built with | Claude Code |
+
+[Which model gets what, and what it may change](#which-model-does-what) is set out further down.
 
 ## What makes it different
 
