@@ -8,5 +8,7 @@ AGENTS.md
 .claude/
 node_modules/
 .next/
-local/
-tests/
+/local/
+/tests/
+/scripts/
+/.github/
