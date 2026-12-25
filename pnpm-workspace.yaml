@@ -1,0 +1,14 @@
+# onnxruntime-node ships its CPU library in the package. Its install script only fetches GPU files.
+allowBuilds:
+  esbuild: true
+  ffmpeg-static: true
+  onnxruntime-node: false
+  sharp: true
+  unrs-resolver: true
+onlyBuiltDependencies:
+  - esbuild
+  - ffmpeg-static
+  - sharp
+  - unrs-resolver
+ignoredBuiltDependencies:
+  - onnxruntime-node
