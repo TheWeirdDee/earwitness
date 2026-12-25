@@ -47,12 +47,10 @@ test("the invented sentence is only removed when a person says so", async ({ pag
   await expect(reviewed(page)).toHaveText(/^1 of 5 reviewed/);
 });
 
-test("nothing holds the scroll, and with less motion everything is simply there", async ({ page }) => {
+test("with less motion nothing holds the scroll, and a link to a section stops below the header", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe("none");
-  const hidden = await page.locator("[data-rise]").evaluateAll((all) => all.filter((e) => getComputedStyle(e).opacity !== "1").length);
-  expect(hidden).toBe(0);
   await page.goto("/#how");
   const top = await page.locator("#how").evaluate((e) => e.getBoundingClientRect().top);
   expect(top).toBeGreaterThan(40);

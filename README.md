@@ -114,7 +114,7 @@ If either speech model fails, the run stops and says which one. You never get a 
 | [`lib/server`](lib/server), [`app/api`](app/api) | Storage, daily budget, the steps of a session, deletion |
 | [`components/review`](components/review) | The review screen |
 | [`local`](local) | The offline command, in Python |
-| [`components/landing`](components/landing), [`scripts/pictures.py`](scripts/pictures.py) | The home page. Its pictures are spectrograms of the example recordings |
+| [`components/landing`](components/landing), [`components/art`](components/art) | The home page and its drawings. The picture behind the opening is a spectrogram of the sentence it plays, made by [`scripts/pictures.py`](scripts/pictures.py) |
 | [`tests`](tests), [`local/tests`](local/tests), [`e2e`](e2e) | 234 unit and server tests, 53 for the offline command, 30 in a real browser. [The full report](docs/testing.md) |
 
 | Address | Does | Who may call it |
@@ -217,8 +217,6 @@ The idea of comparing two runs comes from Koenecke, Choi, Mei, Schellmann and Sl
 | | Licence |
 |---|---|
 | Next.js, React, Tailwind CSS, Zod, docx, onnxruntime-node, Phosphor Icons | MIT |
-| Lenis | MIT |
-| GSAP and @gsap/react | [Standard no-charge licence](https://gsap.com/standard-license) |
 | @vercel/blob, Playwright | Apache 2.0 |
 | FFmpeg, through ffmpeg-static | GPL 3.0 |
 | faster-whisper, ONNX Runtime (Python) | MIT |
