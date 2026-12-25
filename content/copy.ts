@@ -210,7 +210,7 @@ export const review = {
   relisten: (part: string) => `Re-listen to ${part}`,
   nothingTitle: "Nothing to re-listen to",
   filters: { substantive: "Substantive first", all: "All", silence: "Silence", trivial: "Trivial" },
-  bulk: (n: number) => `Accept reading A for all ${n} trivial spans`,
+  bulk: (n: number) => (n === 1 ? "Accept reading A for the one trivial span" : `Accept reading A for all ${n} trivial spans`),
   bulkConfirm: "These won't be listened to. The method note will say so.",
   bulkAccept: "Accept them",
   nothingFlagged:
