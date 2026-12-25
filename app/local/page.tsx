@@ -1,9 +1,9 @@
+import type { Metadata } from "next";
+import { LocalScreen } from "@/components/local/LocalScreen";
 import { local } from "@/content/copy";
 
+export const metadata: Metadata = { title: local.title };
+
 export default function Page() {
-  return (
-    <main className="p-8">
-      <h1 className="text-4xl">{local.title}</h1>
-    </main>
-  );
+  return <LocalScreen />;
 }
