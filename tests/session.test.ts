@@ -19,6 +19,20 @@ const decide = (s: Session, ...decisions: Array<Decision | null>): Session =>
   ({ ...s, spans: s.spans.map((span, i) => ({ ...span, decision: decisions[i] ?? null })) });
 
 describe("buildSpans", () => {
+  it("never loses a word, however the models time them", () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
+    for (let round = 0; round < 400; round++) {
+      const words = (tag: string): Word[] => Array.from({ length: 14 }, (_, i) => {
+        const start = i * 0.5 + random() * 0.4;
+        return { text: random() < 0.6 ? `same${i}` : `${tag}${i}`, start, end: start + random() * 2.5, confidence: null };
+      }).sort((x, y) => x.start - y.start);
+      const a = words("a"), b = words("b"), from = random() * 6, built = buildSpans(a, b, [{ start: from, end: from + random() * 3 }]);
+      const kept = new Set([...built.agreed, ...built.spans.flatMap((s) => s.a)].map((w) => w.text)), other = new Set([...kept, ...built.spans.flatMap((s) => s.b.map((w) => w.text))]);
+      expect(a.filter((w) => !kept.has(w.text)), `round ${round}`).toEqual([]);
+      expect(b.filter((w) => !other.has(w.text)), `round ${round}`).toEqual([]);
+    }
+  });
   const speech = [{ start: 0, end: 3 }, { start: 14, end: 20 }];
   it("flags agreed words inside silence", () => {
     const words = [...say("we met there"), ...say("thank you for watching", 6)];

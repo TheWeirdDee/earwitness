@@ -18,10 +18,14 @@ export function disputesOf(spans: readonly Span[], agreed: readonly Word[]): Dis
 const FILLERS = new Set(["yeah", "yes", "yep", "yup", "ok", "okay", "oh", "so", "well", "and"]);
 const FILLER_PHRASES = /\b(you know|i mean|sort of|kind of)\b/g;
 
-/** One spelling for the pairs British and American English write differently. */
-const spelling = (token: string) => token.length < 5 ? token : token
-  .replace(/our(s|ed|ing|ite|able)?$/, "or$1").replace(/is(e|ed|es|ing|ation)$/, "iz$1").replace(/ys(e|ed|ing)$/, "yz$1")
-  .replace(/tre(s?)$/, "ter$1").replace(/ence(s?)$/, "ense$1").replace(/ogue(s?)$/, "og$1").replace(/ll(ed|ing|er)$/, "l$1");
+/**
+ * One spelling for the pairs British and American English write differently. Each needs a syllable before it:
+ * "coloured" is "colored", but "poured" is not "pored". Endings in -ill stay as they are, because "refilled" is not "refiled".
+ */
+const spelling = (token: string) => token
+  .replace(/(?<=[aeiouy][^aeiouy]+i?)our(s|ed|ing|ite|able)?$/, "or$1").replace(/(?<=[aeiouy][^aeiouy]+)is(e|ed|es|ing|ation)$/, "iz$1")
+  .replace(/(?<=[aeiouy][^aeiouy]+)ys(e|ed|ing)$/, "yz$1").replace(/(?<=[aeiouy][^aeiouy]*)tre(s?)$/, "ter$1").replace(/(?<=[aeiouy][^aeiouy]+)ence(s?)$/, "ense$1")
+  .replace(/(?<=[aeiouy][^aeiouy]+)ogue(s?)$/, "og$1").replace(/(?<=[aeiouy][^aeiouy]+[aeo])ll(ed|ing|er)$/, "l$1");
 
 /** A reading as plain tokens. A word said twice in a row counts once. */
 const tokensOf = (words: readonly Word[]) =>

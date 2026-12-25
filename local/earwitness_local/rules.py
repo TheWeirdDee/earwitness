@@ -99,7 +99,8 @@ def _trim_edges(word: str) -> str:
 
 def normalise(word: str) -> str:
     """Comparison form of a word: may hold several tokens ("can't" is "can not"), or be empty."""
-    lower = _trim_edges(word.lower().replace("\u2018", "'").replace("\u2019", "'"))
+    written = _trim_edges(word.replace("\u2018", "'").replace("\u2019", "'"))
+    lower = written.lower()
     if lower in CONTRACTIONS:
         return CONTRACTIONS[lower]
     for suffix, full in SUFFIXES:
@@ -108,7 +109,8 @@ def normalise(word: str) -> str:
     text = re.sub(r"(?<=[0-9]),(?=[0-9]{3})", "", lower.replace("%", " percent "))
     parts = re.split(r"[-\u2010-\u2015/\s]", text)
     cleaned = [p if re.fullmatch(r"[0-9]+\.[0-9]+", p) else "".join(filter(_plain, p)) for p in parts]
-    return " ".join(_spell_out(p) for p in cleaned if p and not HESITATION.fullmatch(p))
+    # "Er" is a hesitation. "ER" is a place in a hospital.
+    return " ".join(_spell_out(p) for p in cleaned if p and not (HESITATION.fullmatch(p) and not (len(p) > 1 and p.upper() in written)))
 
 
 def _weighty(token: str) -> bool:
@@ -267,7 +269,8 @@ def silence_check(words: list[Word], speech: list[Speech], most: float = SILENT,
 
     def flush() -> None:
         nonlocal run
-        if run and run[-1].end - run[0].start >= least:
+        # A word can be timed to run on past the one after it, so the last word doesn't always end last.
+        if run and max(w.end for w in run) - run[0].start >= least:
             runs.append(run)
         run = []
 
@@ -320,19 +323,21 @@ def build_spans(a: list[Word], b: list[Word], speech: list[Speech]) -> tuple[lis
         if op.op == "both" and any(overlap(w.start, w.end, speech) >= SILENT for w in words):
             heard.update(words)
     runs = [r for words in (a, b) for r in silence_check([w for w in words if w not in heard], speech)]
-    silent = {w for r in runs for w in r}
 
+    # Every word over silence belongs to one region. None may fall between two, or it would be gone from the transcript.
     regions: list[Region] = []
+    silent: dict[Word, Region] = {}
     for run in sorted(runs, key=lambda r: r[0].start):
+        end = max(w.end for w in run)
         if regions and run[0].start < regions[-1].end:
-            regions[-1].end = max(regions[-1].end, run[-1].end)
+            regions[-1].end = max(regions[-1].end, end)
         else:
-            regions.append(Region(run[0].start, run[-1].end, [], []))
+            regions.append(Region(run[0].start, end, [], []))
+        silent.update((w, regions[-1]) for w in run)
     for words, side in ((a, "a"), (b, "b")):
         for w in words:
-            home = next((r for r in regions if w.start >= r.start and w.end <= r.end), None) if w in silent else None
-            if home:
-                getattr(home, side).append(w)
+            if w in silent:
+                getattr(silent[w], side).append(w)
 
     ops = align([w for w in a if w not in silent], [w for w in b if w not in silent])
     disputed = disputes(ops)

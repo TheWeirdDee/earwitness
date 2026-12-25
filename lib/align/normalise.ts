@@ -59,7 +59,7 @@ function spellOut(part: string): string {
 
 /** Comparison form of a word: may hold several tokens ("can't" is "can not"), or be empty. */
 export function normalise(word: string): string {
-  const lower = trimEdges(word.toLowerCase().replaceAll(/[\u2018\u2019]/g, "'"));
+  const written = trimEdges(word.replaceAll(/[\u2018\u2019]/g, "'")), lower = written.toLowerCase();
   const known = CONTRACTIONS[lower];
   if (known !== undefined) return known;
   for (const [suffix, full] of SUFFIXES) {
@@ -71,7 +71,8 @@ export function normalise(word: string): string {
     .split(/[-\u2010-\u2015/\s]/)
     // "3.5" must never read as "35"
     .map((part) => (DECIMAL.test(part) ? part : part.replaceAll(/[^\p{L}\p{N}]/gu, "")))
-    .filter((part) => part !== "" && !HESITATION.test(part))
+    // "Er" is a hesitation. "ER" is a place in a hospital.
+    .filter((part) => part !== "" && !(HESITATION.test(part) && !(part.length > 1 && written.includes(part.toUpperCase()))))
     .map(spellOut)
     .join(" ");
 }

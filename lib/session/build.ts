@@ -1,6 +1,6 @@
 import type { Span, SpeechSegment, Word } from "../types";
 import { align } from "../align/align";
-import { mendSlips, overlap, silenceCheck, spans as disputes, unheard } from "../align/spans";
+import { mendSlips, overlap, silenceCheck, spans as disputes, unheard, type TimedSpan } from "../align/spans";
 
 const SILENT = 0.2;
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -25,19 +25,17 @@ function mark(a: readonly Word[], b: readonly Word[], speech: readonly SpeechSeg
     if (op.op === "both" && words.some(onSpeech)) words.forEach((w) => heard.add(w));
   }
   const runs = [a, b].flatMap((words) => silenceCheck(words.filter((w) => !heard.has(w)), speech, SILENT));
-  const silent = new Set(runs.flatMap((r) => r.words));
 
-  const regions: Array<{ start: number; end: number; a: Word[]; b: Word[] }> = [];
+  // Every word over silence belongs to one region. None may fall between two, or it would be gone from the transcript.
+  const regions: TimedSpan[] = [], silent = new Map<Word, TimedSpan>();
   for (const run of [...runs].sort((x, y) => x.start - y.start)) {
-    const last = regions.at(-1);
-    if (last && run.start < last.end) last.end = Math.max(last.end, run.end);
-    else regions.push({ start: run.start, end: run.end, a: [], b: [] });
+    let region = regions.at(-1);
+    if (!region || run.start >= region.end) regions.push(region = { start: run.start, end: run.end, a: [], b: [] });
+    region.end = Math.max(region.end, run.end);
+    for (const w of run.words) silent.set(w, region);
   }
-  const place = (words: readonly Word[], key: "a" | "b") => {
-    for (const w of words) if (silent.has(w)) regions.find((r) => w.start >= r.start && w.end <= r.end)?.[key].push(w);
-  };
-  place(a, "a");
-  place(b, "b");
+  for (const w of a) silent.get(w)?.a.push(w);
+  for (const w of b) silent.get(w)?.b.push(w);
 
   const ops = align(a.filter((w) => !silent.has(w)), b.filter((w) => !silent.has(w)));
   const disputed = disputes(ops);

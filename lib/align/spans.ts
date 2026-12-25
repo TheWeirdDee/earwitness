@@ -45,10 +45,9 @@ export function silenceCheck(
   const runs: Array<{ start: number; end: number; words: Word[] }> = [];
   let run: Word[] = [];
   const flush = () => {
-    const first = run[0], last = run.at(-1);
-    if (first && last && last.end - first.start >= minSeconds) {
-      runs.push({ start: first.start, end: last.end, words: run });
-    }
+    // A word can be timed to run on past the one after it, so the last word doesn't always end last.
+    const first = run[0], end = Math.max(...run.map((w) => w.end));
+    if (first && end - first.start >= minSeconds) runs.push({ start: first.start, end, words: run });
     run = [];
   };
   for (const w of words) {
