@@ -1,0 +1,12 @@
+internal/
+PRD-earwitness.md
+*earwitness-start.txt
+.env
+.env.*
+CLAUDE.md
+AGENTS.md
+.claude/
+node_modules/
+.next/
+local/
+tests/
