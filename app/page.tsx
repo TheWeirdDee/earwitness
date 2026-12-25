@@ -173,8 +173,8 @@ export default function Home() {
           ))}
         </dl>
       </Section>
-      <Section {...landing.note} className={`h-svh min-h-[44rem] ${EDGE} grid grid-rows-[auto_1fr] gap-8 pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-1 lg:gap-20 lg:pt-24`}>
-        <Note first={methodNote(phone.session)} lines={textParagraphs(phone.session).slice(0, 3)} />
+      <Section {...landing.note} className={`h-svh min-h-[44rem] ${EDGE} grid grid-rows-[auto_1fr] gap-8 pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-1 lg:gap-20 lg:pt-0 lg:*:first:self-center`}>
+        <Note first={methodNote(phone.session)} lines={textParagraphs(phone.session).slice(-3)} />
       </Section>
       <Section
         label={landing.evidence.label} claim={landing.evidence.claim} className={`${SCREEN} ${EDGE} flex flex-col justify-center gap-12 py-12 lg:gap-20`}
