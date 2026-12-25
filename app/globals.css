@@ -2,16 +2,61 @@
 
 @theme {
   --color-paper: #f6f1e7;
+  --color-sheet: #fbf8f1;
   --color-ink: #1b1a17;
-  --color-correction: #c8321e;
+  --color-correction: #c0301d;
   --color-editor: #2b4c9b;
   --color-graphite: #8a857a;
+  --color-pencil: #625d53;
   --font-serif: var(--font-newsreader), Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-serif);
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    font-optical-sizing: auto;
+  }
+  button,
+  [role="button"],
+  label:has(input[type="file"]) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-editor);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-editor) 22%, transparent);
+  }
+}
+
+/* The word being spoken. */
+[data-now] {
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  border-radius: 2px;
+}
+
+/* Graphite hatching: silence, everywhere it appears. */
+@utility hatch {
+  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-graphite) 45%, transparent) 0 1px, transparent 1px 6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

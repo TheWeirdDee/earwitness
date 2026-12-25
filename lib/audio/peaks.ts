@@ -1,6 +1,5 @@
 import type { FileHandle } from "node:fs/promises";
-
-export const PEAKS_PER_SECOND = 25;
+import { PEAKS_PER_SECOND } from "./constants";
 
 /** Loudest sample in each 40 ms, as one byte, read from 16 kHz 16-bit PCM without loading the file. */
 export async function peaksFromPcm(file: FileHandle, bytes: number, rate = 16000): Promise<Uint8Array> {
