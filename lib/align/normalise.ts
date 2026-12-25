@@ -31,27 +31,40 @@ function numberToWords(n: number): string {
   return n % 10 === 0 ? ten : `${ten} ${ONES[n % 10] ?? ""}`;
 }
 
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+const DECIMAL = /^\d+\.\d+$/;
+
+/** Drops punctuation from both ends, but keeps a closing percent sign. */
+function trimEdges(word: string): string {
+  const chars = [...word];
+  let from = 0, to = chars.length;
+  while (from < to && !LETTER_OR_DIGIT.test(chars[from] ?? "")) from++;
+  while (to > from && chars[to - 1] !== "%" && !LETTER_OR_DIGIT.test(chars[to - 1] ?? "")) to--;
+  return chars.slice(from, to).join("");
+}
+
+function spellOut(part: string): string {
+  const n = Number.parseInt(part, 10);
+  if (/^\d{1,3}$/.test(part) && n <= 100) return numberToWords(n);
+  return /^\d{1,3}(st|nd|rd|th)$/.test(part) && n <= 100 ? ordinal(n) : part;
+}
+
 /** Comparison form of a word: may hold several tokens ("can't" is "can not"), or be empty. */
 export function normalise(word: string): string {
-  const lower = word.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}%]+$/gu, "");
+  const lower = trimEdges(word.toLowerCase().replaceAll(/[\u2018\u2019]/g, "'"));
   const known = CONTRACTIONS[lower];
   if (known !== undefined) return known;
   for (const [suffix, full] of SUFFIXES) {
     if (lower.length > suffix.length && lower.endsWith(suffix)) return lower.slice(0, -suffix.length) + full;
   }
-  const percent = lower.replace(/%$/, " percent").replace(/%/g, "");
-  return percent
-    .replace(/(?<=\d),(?=\d{3})/g, "")
-    // keep decimal points: "3.5" must never read as "35"
-    .replace(/(?<=\d)\.(?=\d)/g, "\u0000")
-    .split(/[-\u2010-\u2015/\s]+/)
-    .map((part) => part.replace(/[^\p{L}\p{N}\u0000]/gu, "").replace(/\u0000/g, "."))
-    .filter((part) => part.length > 0)
-    .map((part) => {
-      const n = parseInt(part, 10);
-      if (/^\d{1,3}$/.test(part) && n <= 100) return numberToWords(n);
-      return /^\d{1,3}(st|nd|rd|th)$/.test(part) && n <= 100 ? ordinal(n) : part;
-    })
+  return lower
+    .replaceAll("%", " percent ")
+    .replaceAll(/(?<=\d),(?=\d{3})/g, "")
+    .split(/[-\u2010-\u2015/\s]/)
+    // "3.5" must never read as "35"
+    .map((part) => (DECIMAL.test(part) ? part : part.replaceAll(/[^\p{L}\p{N}]/gu, "")))
+    .filter((part) => part !== "")
+    .map(spellOut)
     .join(" ");
 }
 
