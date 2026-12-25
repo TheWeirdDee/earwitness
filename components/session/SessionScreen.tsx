@@ -76,7 +76,7 @@ function Ready({ id, loaded }: { id: string; loaded: Loaded }) {
       session={loaded.session} peaks={loaded.peaks} audioUrl={loaded.audioUrl} onChange={change} saveFailed={failed}
       notice={isDemo(id) ? review.demo(demos[id].credit) : undefined}
       exportAction={(primary) => (
-        <Link href={`/s/${id}/export`} className={`inline-flex min-h-11 items-center px-5 ${primary ? "bg-editor text-paper hover:bg-editor/90" : "border border-ink/40 hover:border-ink"}`}>{review.export}</Link>
+        <Link href={`/s/${id}/export`} className={`inline-flex min-h-11 shrink-0 items-center px-5 ${primary ? "bg-editor text-paper hover:bg-editor/90" : "border border-ink/40 hover:border-ink"}`}>{review.export}</Link>
       )}
     />
   );
