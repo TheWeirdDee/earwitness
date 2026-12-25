@@ -1,6 +1,6 @@
 {
- "commit": "5ce0ed1c49cc70b0d0813863bbc983ead8eb6c4c",
- "date": "2026-12-25T15:19:29.339Z",
+ "commit": "e9fa3c0512b83b22236e81b7d05f03bddee72f34",
+ "date": "2026-12-25T15:24:22.016Z",
  "models": {
   "a": "OpenAI Whisper large-v2",
   "b": "Deepgram Nova-3",
@@ -11,23 +11,23 @@
   "clips": 186,
   "speakers": 31,
   "seconds": 1414.5441875,
-  "flaggedSeconds": 262.4996875,
+  "flaggedSeconds": 253.20468749999995,
   "errors": 165,
   "caught": 102,
   "a": {
    "errors": 165,
-   "words": 2440
+   "words": 2447
   },
   "b": {
-   "errors": 164,
-   "words": 2440
+   "errors": 154,
+   "words": 2447
   },
   "settled": {
    "errors": 63,
-   "words": 2440
+   "words": 2447
   },
-  "disputes": 96,
-  "trivial": 5,
+  "disputes": 93,
+  "trivial": 4,
   "trivialHidingErrors": 2,
   "untagged": 0,
   "perSpeaker": [
@@ -62,8 +62,8 @@
     "speaker": "ngf_01523",
     "clips": 6,
     "seconds": 50.629375,
-    "flaggedSeconds": 11.235,
-    "words": 89,
+    "flaggedSeconds": 8.265,
+    "words": 91,
     "errors": 5,
     "caught": 3
    },
@@ -71,8 +71,8 @@
     "speaker": "ngf_02121",
     "clips": 6,
     "seconds": 64.0266875,
-    "flaggedSeconds": 19.110000000000014,
-    "words": 111,
+    "flaggedSeconds": 16.080000000000013,
+    "words": 113,
     "errors": 24,
     "caught": 21
    },
@@ -135,7 +135,7 @@
     "clips": 6,
     "seconds": 40.3039375,
     "flaggedSeconds": 10.559999999999995,
-    "words": 68,
+    "words": 69,
     "errors": 4,
     "caught": 3
    },
@@ -143,8 +143,8 @@
     "speaker": "ngf_07049",
     "clips": 6,
     "seconds": 38.5973125,
-    "flaggedSeconds": 12.075000000000003,
-    "words": 69,
+    "flaggedSeconds": 8.780000000000001,
+    "words": 71,
     "errors": 8,
     "caught": 5
    },
