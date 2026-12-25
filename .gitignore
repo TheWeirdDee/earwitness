@@ -24,3 +24,6 @@ coverage/
 # python
 __pycache__/
 .venv/
+
+# files the local command writes
+*.earwitness.json

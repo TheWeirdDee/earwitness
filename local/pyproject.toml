@@ -1,0 +1,30 @@
+[project]
+name = "earwitness-local"
+version = "1.0.0"
+description = "Two speech recognisers on your own computer, compared word by word."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "av==19.1.0",
+  "faster-whisper==1.2.1",
+  "numpy>=2.2,<3",
+  "onnxruntime>=1.22,<2",
+  "sherpa-onnx==2.0.4",
+]
+
+[project.scripts]
+earwitness-local = "earwitness_local.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9,<10"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["earwitness_local"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
