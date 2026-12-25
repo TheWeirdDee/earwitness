@@ -160,6 +160,7 @@ for (const { span, dispute, hidesError } of tagging) {
   if (label !== "trivial") continue;
   accented.trivial++;
   if (hidesError) accented.trivialHidingErrors++;
+  if (process.env.SHOW) console.log(`  trivial${hidesError ? ", hides an error" : ""}: ${dispute.before.split(" ").slice(-3).join(" ")} [${dispute.a} | ${dispute.b}] ${dispute.after.split(" ").slice(0, 3).join(" ")}`);
 }
 
 const constructed = { recordings: 0, silentSeconds: 0, wordsA: 0, wordsB: 0, wordsFlagged: 0 };
@@ -190,7 +191,7 @@ function level(file: string, from: number, to: number): number {
 }
 
 const { session, timings } = JSON.parse(readFileSync("public/demo/long/session.json", "utf8")) as { session: Session; timings: Record<string, string> };
-const SILENT_LEVEL = -50, LONG_PAUSE = 2;
+const SILENT_LEVEL = -60, LONG_PAUSE = 2;
 const pauses = session.speech.slice(1).map((s, i) => ({ start: session.speech[i]?.end ?? 0, end: s.start })).filter((p) => p.end - p.start >= LONG_PAUSE);
 const invented = session.spans.filter((s) => s.kind === "no_speech").flatMap((s) => {
   const loud = level("public/demo/long/audio.m4a", s.start, s.end);
