@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { EmptyMic, Tally } from "@/components/art/Art";
 import { Across, link, Page, panel, Part, terminal } from "@/components/docs/Prose";
+import { Cells } from "@/components/evidence/Cells";
 import { Figures } from "@/components/evidence/Figures";
+import { Field } from "@/components/site/Field";
 import { evidence as copy, landing } from "@/content/copy";
 import type { Evidence } from "@/lib/evidence";
 import { clock, spoken } from "@/lib/format";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: copy.title };
 const rate = (r: { errors: number; words: number }) => (100 * r.errors) / r.words;
 
 function Rates({ accented: { a, b, settled }, models }: Pick<Evidence, "accented" | "models">) {
-  const c = copy.rates, rows = [[c.a(models.a), rate(a), "bg-ink"], [c.b(models.b), rate(b), "bg-ink"], [c.settled, rate(settled), "bg-editor"]] as const;
+  const c = copy.rates, rows = [[c.a(models.a), rate(a), "bg-ink"], [c.b(models.b), rate(b), "bg-ink"], [c.settled, rate(settled), "hatch border border-ink/50"]] as const;
   const most = Math.max(...rows.map(([, value]) => value));
   return (
     <dl className="space-y-5">
@@ -80,12 +81,7 @@ export default function EvidencePage() {
   return (
     <Page
       title={landing.evidence.claim} lead={copy.lead(accented.clips, accented.speakers, (accented.seconds / 60).toFixed(0))}
-      art={(
-        <figure>
-          <Tally caught={accented.caught} missed={missed} label={landing.evidence.tally(accented.caught, missed)} className="max-h-[52svh] w-full" />
-          <figcaption className="mt-5 flex flex-wrap gap-x-7 gap-y-1 text-[0.95rem] text-pencil"><span>{copy.tally}</span><span className="text-ink">{landing.evidence.caught(accented.caught)}</span><span className="text-correction">{landing.evidence.missed(missed)}</span></figcaption>
-        </figure>
-      )}
+      sound="long" art={<Cells caught={accented.caught} missed={missed} />}
     >
       <Figures accented={accented} />
 
@@ -117,7 +113,7 @@ export default function EvidencePage() {
         </ul>
       </Across>
 
-      <Part title={copy.silence.title} line={copy.silence.line} aside={<EmptyMic className="mt-7 w-full max-w-sm" />}><Silence silence={silence} /></Part>
+      <Part title={copy.silence.title} line={copy.silence.line} aside={<div className="mt-6 h-32 overflow-hidden rounded-xl lg:h-40"><Field of="pause" sizes="(min-width: 64rem) 30vw, 95vw" alt={landing.silence.picture} className="h-full w-full" /></div>}><Silence silence={silence} /></Part>
 
       <Across title={copy.runs.title} line={copy.runs.line(Math.round(runs.long.minutes), spoken(last))} tone="sheet">
         <Timed runs={runs} />

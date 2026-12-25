@@ -10,8 +10,8 @@ import { isDemo } from "@/lib/demos";
 import { progressOf } from "@/lib/session/progress";
 import type { Progress, Span } from "@/lib/types";
 import { Review } from "../review/Review";
-import { Listeners } from "../art/Art";
 import { Lost } from "../site/Lost";
+import { Mark } from "../site/Mark";
 import { accent, outline, solid } from "../site/styles";
 import { drive, type Stage } from "./drive";
 import { Processing } from "./Processing";
@@ -63,9 +63,9 @@ export function SessionScreen({ id }: { id: string }) {
   return <Processing id={id} stage={stage} onRetry={again} />;
 }
 
-/** While a session loads. The drawing waits a moment, so a quick one never flashes it. */
+/** While a session loads. The sign waits a moment, so a quick one never flashes it. */
 export function Opening() {
-  return <div aria-busy className="app grid min-h-svh place-content-center"><Listeners className="late w-[min(34rem,80vw)]" /></div>;
+  return <div aria-busy className="app grid min-h-svh place-content-center"><div className="late"><Mark className="size-16 animate-pulse" /></div></div>;
 }
 
 type Status = SaveState | "device" | "deviceFailed";

@@ -41,10 +41,20 @@ const isDecision = (d: unknown): d is Decision => typeof d === "object" && d !==
   d.kind === "nothing_said" || (d.kind === "keep" && "reading" in d && (d.reading === "a" || d.reading === "b")) ||
   (d.kind === "typed" && "text" in d && typeof d.text === "string"));
 
-/** What this device kept of a demo. Anything it can't read is skipped, not trusted. */
-function readDevice(id: string): Progress {
+/** Kept for this visit only, when the browser blocks storage. */
+const unsaved = new Map<string, string>();
+export function storedDemo(id: DemoId): string {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey(id)) ?? "{}");
+    return unsaved.get(id) ?? localStorage.getItem(storageKey(id)) ?? "{}";
+  } catch {
+    return "{}";
+  }
+}
+
+/** What this device kept of a demo. Anything it can't read is skipped, not trusted. */
+export function parseProgress(text: string): Progress {
+  try {
+    const saved: unknown = JSON.parse(text);
     if (saved === null || typeof saved !== "object") return {};
     return Object.fromEntries(Object.entries(saved).flatMap(([span, entry]: [string, unknown]) => {
       if (entry === null || typeof entry !== "object") return [];
@@ -57,8 +67,28 @@ function readDevice(id: string): Progress {
   }
 }
 
-/** True once someone has settled anything in this demo on this device. */
-export const hasDecisions = (id: DemoId) => Object.values(readDevice(id)).some((p) => p.decision !== null);
+const KEPT = "earwitness-kept";
+export function watchDemo(changed: () => void): () => void {
+  addEventListener("storage", changed);
+  addEventListener(KEPT, changed);
+  return () => {
+    removeEventListener("storage", changed);
+    removeEventListener(KEPT, changed);
+  };
+}
+
+/** Settles one flag of an example from outside its review screen, in the same record that screen opens. */
+export function keepInDemo(id: DemoId, span: string, decision: Decision | null, listened: number): void {
+  const now = parseProgress(storedDemo(id)), heard = Math.round(((now[span]?.listenedSeconds ?? 0) + listened) * 10) / 10;
+  const text = JSON.stringify({ ...now, [span]: { decision, listenedSeconds: heard } });
+  open.delete(id);
+  try {
+    localStorage.setItem(storageKey(id), text);
+  } catch {
+    unsaved.set(id, text);
+  }
+  dispatchEvent(new Event(KEPT));
+}
 
 const withProgress = (session: Session, progress: Progress): Session => ({
   ...session,
@@ -69,7 +99,7 @@ const withProgress = (session: Session, progress: Progress): Session => ({
 
 export async function openDemo(id: DemoId): Promise<Loaded> {
   const file = await call<{ session: Session; peaks: string }>(demoFile(id));
-  const loaded = { session: withProgress(file.session, readDevice(id)), peaks: decodePeaks(file.peaks), audioUrl: `${demoFolder(id)}/audio.m4a` };
+  const loaded = { session: withProgress(file.session, parseProgress(storedDemo(id))), peaks: decodePeaks(file.peaks), audioUrl: `${demoFolder(id)}/audio.m4a` };
   open.set(id, loaded);
   return loaded;
 }
@@ -121,6 +151,7 @@ export function remember(id: string, spans: Span[]): boolean {
 }
 
 export function forgetDemo(id: DemoId): void {
+  unsaved.delete(id);
   try {
     localStorage.removeItem(storageKey(id));
   } catch {

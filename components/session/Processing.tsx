@@ -7,7 +7,6 @@ import type { ApiError } from "@/lib/api";
 import { decodePeaks, fileName } from "@/lib/client/sessions";
 import { clock, spoken } from "@/lib/format";
 import type { RecogniserId } from "@/lib/types";
-import { Listeners } from "../art/Art";
 import { Wave } from "../review/Wave";
 import { Bar } from "../site/Bar";
 import { solid } from "../site/styles";
@@ -51,11 +50,10 @@ export function Processing({ id, stage, onRetry }: { id: string; stage: Exclude<
   return (
     <div className="app min-h-svh bg-paper">
       <Bar title={fileName(id) ?? review.untitled} meta={work ? spoken(work.durationSeconds) : processing.state.working} />
-      <div id="work" className="wide grid min-h-[calc(100svh-5rem)] content-center items-start gap-x-16 gap-y-6 py-7 lg:grid-cols-[6fr_7fr] lg:grid-rows-[auto_1fr] lg:py-8">
+      <div id="work" className="wide grid min-h-[calc(100svh-5rem)] content-center items-start gap-x-16 gap-y-5 py-7 lg:grid-cols-[5fr_7fr] lg:grid-rows-[auto_1fr] lg:py-8">
         <h2 className="claim text-[clamp(2.4rem,5.2vw,5rem)]">{processing.title}</h2>
         <div className="max-lg:order-last">
-          <Listeners className="w-full max-w-2xl" />
-          <p className="mt-7 max-w-[52ch] text-lg leading-relaxed">{stage.at !== "opening" && stage.watching ? processing.elsewhere : processing.keepOpen}</p>
+          <p className="max-w-[52ch] text-lg leading-relaxed">{stage.at !== "opening" && stage.watching ? processing.elsewhere : processing.keepOpen}</p>
           <p className="mt-3 mb-5 max-w-[52ch] text-pencil">{processing.pace}</p>
           <CopyLink id={id} />
         </div>

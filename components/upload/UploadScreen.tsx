@@ -10,8 +10,8 @@ import { MAX_BYTES, UPLOAD_TYPES, type Keep } from "@/lib/api";
 import { MAX_SECONDS } from "@/lib/audio/plan";
 import { nameFile, newSessionId } from "@/lib/client/sessions";
 import { clock, spoken } from "@/lib/format";
-import { Listeners } from "../art/Art";
 import { saveFile } from "../export/ExportPanel";
+import { Field } from "../site/Field";
 import { outline, solid } from "../site/styles";
 import { lengthOf } from "./length";
 import { useRecorder, type Ending } from "./useRecorder";
@@ -97,9 +97,14 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
 
   const micProblem = { denied: upload.micDenied, unsupported: upload.noMic, broken: upload.noDevice, idle: null, asking: null, recording: null }[recorder.state];
   return (
-    <div className="wide py-9 sm:py-10">
-      <h1 className="claim text-[clamp(2.5rem,5vw,4.75rem)]">{upload.title}</h1>
-      <div className="mt-7 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+    <>
+    <header className="dusk relative overflow-hidden">
+      <div aria-hidden className="absolute inset-y-0 right-0 left-0 max-lg:opacity-45 lg:left-[38%]"><Field of="sentence" first className="h-full w-full max-lg:object-cover" /></div>
+      <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-paper from-[38%] to-paper/0 to-[72%] max-lg:from-paper/60 max-lg:to-paper/40" />
+      <h1 className="claim wide relative py-9 text-[clamp(2.4rem,4.6vw,4rem)] lg:py-11">{upload.title}</h1>
+    </header>
+    <div className="wide py-8 lg:py-10">
+      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <section aria-labelledby="yours" className="flex flex-col">
           <h2 id="yours" className="sr-only">{upload.yoursTitle}</h2>
           {sending && chosen ? (
@@ -144,15 +149,8 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
                 }} className="min-h-11 shrink-0 text-pencil underline underline-offset-4 hover:text-ink">{upload.another}</button>
               </div>
 
-              <div className="mt-7 border-t border-ink/12 pt-6">
-                <h3 className="font-medium">{upload.whereTitle}</h3>
-                <ul className="mt-2 space-y-2 text-[0.95rem] text-pencil">
-                  {upload.where.map((line) => <li key={line}>{line}</li>)}
-                </ul>
-                <Link href="/privacy" target="_blank" className="mt-1 inline-flex min-h-11 items-center text-[0.95rem] underline underline-offset-4">{upload.readMore}</Link>
-              </div>
 
-              <fieldset className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+              <fieldset className="mt-7 flex border-t border-ink/12 pt-6 flex-wrap items-center gap-x-5 gap-y-1">
                 <legend className="float-left mr-5 font-medium">{upload.keepTitle}</legend>
                 {([[1, upload.keep.day], [7, upload.keep.week]] as const).map(([days, name]) => (
                   <label key={days} className="flex min-h-11 items-center gap-2.5">
@@ -180,8 +178,8 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
               }}
               className={`grid min-h-80 flex-1 place-content-center justify-items-center rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-colors ${over ? "border-editor bg-editor/8" : "border-ink/35 bg-sheet"}`}
             >
-              <Listeners className="w-full max-w-md" />
-              <p className="mt-6 text-[1.65rem] leading-tight font-medium tracking-[-0.02em] text-balance" role="status">{reading ? upload.reading : upload.drop}</p>
+              <span aria-hidden className="grid size-16 place-items-center rounded-2xl bg-ink/7"><FileAudio size={34} weight="light" /></span>
+              <p className="mt-5 text-[1.65rem] leading-tight font-medium tracking-[-0.02em] text-balance" role="status">{reading ? upload.reading : upload.drop}</p>
               <p className="mt-2 max-w-[42ch] text-pencil text-balance">{upload.formats}</p>
               <div className="mt-7 flex flex-wrap justify-center gap-2.5">
                 <label className={`${solid} min-h-12 px-6 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-editor`}>
@@ -201,8 +199,15 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
               </div>
             </div>
           )}
-          <div aria-live="assertive">
-            {(problem ?? micProblem) && <p className="mt-4 rounded-xl bg-correction/9 px-4 py-3 text-correction">{problem ?? micProblem}</p>}
+          <div aria-live="assertive" className="order-first [&>p]:mb-4">
+            {(problem ?? micProblem) && <p className="rounded-xl bg-correction/9 px-4 py-3 text-correction">{problem ?? micProblem}</p>}
+          </div>
+          <div className="mt-6">
+            <h3 className="text-lg font-medium">{upload.whereTitle}</h3>
+            <ul className="mt-2.5 grid gap-x-7 gap-y-3 text-[0.95rem] leading-snug text-pencil sm:grid-cols-3">
+              {upload.where.map((line) => <li key={line} className="border-t border-ink/15 pt-3">{line}</li>)}
+            </ul>
+            <p className="mt-2 flex flex-wrap gap-x-7"><Link href="/privacy" target="_blank" className="inline-flex min-h-11 items-center text-[0.95rem] underline underline-offset-4">{upload.readMore}</Link><Link href="/local" className="inline-flex min-h-11 items-center text-[0.95rem] underline underline-offset-4">{upload.keepLocal}</Link></p>
           </div>
         </section>
 
@@ -223,6 +228,7 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
         </section>
       </div>
     </div>
+    </>
   );
 }
 

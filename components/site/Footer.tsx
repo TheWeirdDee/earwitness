@@ -7,7 +7,7 @@ const isPage = (href: string) => href.startsWith("/") && !href.endsWith(".json")
 
 export function Footer() {
   return (
-    <footer className="border-t border-ink/10">
+    <footer className="dusk border-t border-ink/10">
       <div className="wide grid gap-8 py-9 sm:py-10 lg:grid-cols-[1.2fr_2fr]">
         <div>
           <p className="flex items-center gap-2.5 text-xl font-semibold tracking-[-0.02em]"><Mark />{footer.name}</p>

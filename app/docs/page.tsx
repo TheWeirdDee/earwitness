@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Gap, Listeners, TwoPages, Unplugged } from "@/components/art/Art";
 import { Across, link, Page, Part, terminal } from "@/components/docs/Prose";
 import { Caret, DeleteLoop } from "@/components/review/marks";
+import { Field } from "@/components/site/Field";
 import { outline } from "@/components/site/styles";
 import { docs as copy, footer, review } from "@/content/copy";
-import { readEvidence, readSound, strokes } from "@/lib/landing";
+import { readDemo, readEvidence, readSound, spanAt, strokes } from "@/lib/landing";
+import { shortName } from "@/lib/session/names";
+import { textOf } from "@/lib/session/settle";
 
 export const metadata: Metadata = { title: copy.title };
 
@@ -19,13 +21,15 @@ const samples: Array<{ mark: ReactNode; text: string }> = [
   { mark: <span className="text-editor">{m.settled.sample}</span>, text: m.settled.text },
 ];
 
-/** A small picture for each step, drawn from the example interviews where there is sound in it. */
+/** A small picture for each step, drawn from the example interviews. */
 function pictures(): ReactNode[] {
-  const { pause, phone } = readSound(), wave = (d: string) => <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden className="h-full w-full" fill="none" strokeWidth={2.5} strokeLinecap="round"><path d={d} vectorEffect="non-scaling-stroke" className="stroke-ink/75" /></svg>;
+  const { session } = readDemo("phone"), strike = spanAt(session.spans, 97), { phone } = readSound(), wave = (d: string) => <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden className="h-full w-full" fill="none" strokeWidth={2.5} strokeLinecap="round"><path d={d} vectorEffect="non-scaling-stroke" className="stroke-ink/75" /></svg>;
   const chip = "rounded-lg px-2.5 py-1 font-serif text-lg";
   return [
-    <Listeners key="1" className="h-full w-full" />,
-    <div key="2" className="relative h-full overflow-hidden rounded-xl"><span className="hatch absolute inset-y-0 left-[28%] w-[45%]" />{wave(strokes(pause, 90).quiet)}</div>,
+    <ul key="1" className="grid h-full content-center gap-2">
+      {(["a", "b"] as const).map((id) => <li key={id} className="flex items-baseline justify-between gap-4 rounded-lg bg-ink/7 px-3 py-2"><span className="truncate font-serif text-lg">the strike has been <span className="text-correction">{textOf(strike[id])}</span></span><span className="shrink-0 text-sm text-pencil">{shortName(session.recognisers[id])}</span></li>)}
+    </ul>,
+    <div key="2" className="h-full overflow-hidden rounded-xl"><Field of="pause" sizes="(min-width: 64rem) 32vw, 95vw" className="h-full w-full" /></div>,
     <div key="3" className="grid h-full content-center gap-1.5">
       {(["bowled", "bullied"] as const).map((w) => <p key={w} className="flex justify-center gap-1.5">{["has", "been"].map((x) => <span key={x} className={`${chip} bg-ink/7`}>{x}</span>)}<span className={`${chip} w-24 bg-correction/14 text-center text-correction`}>{w}</span><span className={`${chip} bg-ink/7`}>by</span></p>)}
     </div>,
@@ -40,7 +44,7 @@ function pictures(): ReactNode[] {
 export default function DocsPage() {
   const art = pictures(), { accented } = readEvidence();
   return (
-    <Page title={copy.title} lead={copy.lead} art={<Listeners className="w-full" />}>
+    <Page title={copy.title} lead={copy.lead} sound="phone">
       <section aria-label={copy.title} className="border-b border-ink/12 bg-sheet">
         <ol className="wide grid sm:grid-cols-2 lg:grid-cols-3">
           {copy.steps.map((s, i) => (
@@ -53,7 +57,7 @@ export default function DocsPage() {
         </ol>
       </section>
 
-      <Part title={copy.marksTitle} aside={<TwoPages className="mt-6 w-full max-w-sm" />}>
+      <Part title={copy.marksTitle}>
         <dl className="border-t border-ink/12">
           {samples.map((s) => (
             <div key={s.text} className="grid gap-x-8 gap-y-1 border-b border-ink/12 py-4 sm:grid-cols-[19rem_1fr] sm:items-baseline"><dt className="font-serif text-[1.65rem] leading-snug">{s.mark}</dt><dd className="text-lg">{s.text}</dd></div>
@@ -61,13 +65,13 @@ export default function DocsPage() {
         </dl>
       </Part>
 
-      <Across title={copy.limitsTitle} tone="sheet" aside={<Gap className="w-full max-w-lg lg:w-[30rem]" />}>
+      <Across title={copy.limitsTitle} tone="sheet">
         <ol className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-7">
           {copy.limits(accented.errors - accented.caught, accented.errors).map((l, i) => <li key={l} className="grid grid-cols-[2rem_1fr] border-t border-ink/12 py-4 text-lg leading-relaxed lg:block"><span className="font-mono text-sm leading-[2.1] text-correction lg:mb-1 lg:block">{i + 1}</span>{l}</li>)}
         </ol>
       </Across>
 
-      <Part title={copy.localTitle} id="local" line={copy.localLead} aside={<Unplugged className="mt-6 w-full max-w-sm" />}>
+      <Part title={copy.localTitle} id="local" line={copy.localLead}>
         <pre tabIndex={0} className={terminal}>{copy.localCommands}</pre>
         <div className="mt-6 grid gap-x-12 gap-y-4 text-lg leading-relaxed sm:grid-cols-2">{copy.localText.map((t) => <p key={t}>{t}</p>)}</div>
         <Link className={`${outline} mt-6`} href="/local">{copy.localLink}</Link>
