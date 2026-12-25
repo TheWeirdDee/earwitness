@@ -33,11 +33,11 @@ const envelope = z.object({
 });
 
 /** Text in, labels out. Constrained decoding limits the reply to known ids and two labels, and code checks it again. */
-export async function sortDisputes(disputes: readonly Dispute[], apiKey: string): Promise<{ labels: Map<string, SorterLabel> | null; raw: string }> {
+export async function sortDisputes(disputes: readonly Dispute[], apiKey: string, signal: AbortSignal = AbortSignal.timeout(60_000)): Promise<{ labels: Map<string, SorterLabel> | null; raw: string }> {
   if (disputes.length === 0) return { labels: new Map(), raw: "[]" };
   const ids = disputes.map((d) => d.id);
   const request = () => fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST", signal: AbortSignal.timeout(60_000),
+    method: "POST", signal,
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: SORTER_MODEL, temperature: 0, reasoning_effort: "low", max_completion_tokens: 1000 + disputes.length * 40,

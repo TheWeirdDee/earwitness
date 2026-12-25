@@ -559,7 +559,7 @@ export const docs = {
     { name: "A third marks the silence", text: "Silero VAD finds where somebody is speaking. It hears sound and never sees a word." },
     { name: "Code lines the words up", text: "Two words match if they read the same, leaving out case, punctuation and number format, and sit within 1.5 seconds of each other. What's left is a disagreement. Two closer than 0.6 seconds are joined." },
     { name: "Words over silence are struck", text: "If less than a fifth of a stretch of words overlaps speech, for half a second or longer, it is struck out for you to check. That holds even when both models wrote it." },
-    { name: "A small model orders the list", text: "gpt-oss-20b, run by Groq, tags each disagreement as minor or not, and minor ones go last. It can only answer with a tag. Code overrules it on a changed number, a changed name or a “not”." },
+    { name: "A small model orders the list", text: "gpt-oss-20b, run by Groq, tags each disagreement as minor or not, and minor ones go last. It can only answer with a tag. Code accepts “minor” only for spelling, repeats and fillers. The first 120 disagreements get a tag." },
     { name: "You settle each one", text: "Hear the exact seconds. Keep one reading, type your own, or mark that nothing was said. The method note records what you did." },
   ],
   marksTitle: "Read the marks",
