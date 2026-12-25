@@ -130,6 +130,8 @@ export const review = {
   export: "Export",
 } as const;
 
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
 export interface NoteCounts {
   a: string;
   b: string;
@@ -148,16 +150,21 @@ export interface NoteCounts {
 export const exporting = {
   title: "Export",
   timecodes: "Paragraph timecodes",
-  unsettled: (a: string, b: string) => `[unsettled: "${a}" / "${b}"]`,
+  unsettled: (a: string, b: string) =>
+    `[unsettled: ${a ? `"${a}"` : "no words"} / ${b ? `"${b}"` : "no words"}]`,
+  unsettledSpeech: "[unsettled: speech here, no words]",
+  docTitle: "Interview transcript",
+  noteTitle: "Method note",
   deleteNow: "Delete this session now",
   deleted: "Deleted. Audio, transcript and decisions are gone.",
   note: (c: NoteCounts) =>
-    `Method note. Two speech recognisers (${c.a} and ${c.b}) transcribed this recording independently. ` +
+    `Two speech recognisers (${c.a} and ${c.b}) transcribed this recording independently. ` +
     `Earwitness aligned their words by time and used a voice-activity detector (${c.vad}) to find passages with no speech. ` +
-    `${c.spans} spans covering ${c.flagged} of ${c.total} were flagged. ` +
-    `The researcher re-listened to ${c.relistened}, corrected ${c.corrected} spans, confirmed ${c.confirmed} and ` +
-    `removed ${c.removed} passages transcribed over silence. ` +
-    `${c.acceptedUnheard} trivial differences were accepted without listening. ${c.unsettled} spans are unsettled. ` +
+    `${count(c.spans, "span")} covering ${c.flagged} of ${c.total} ${c.spans === 1 ? "was" : "were"} flagged. ` +
+    `The researcher re-listened to ${c.relistened}, corrected ${count(c.corrected, "span")}, confirmed ${c.confirmed} and ` +
+    `removed ${count(c.removed, "passage")} transcribed over silence. ` +
+    `${count(c.acceptedUnheard, "trivial difference")} ${c.acceptedUnheard === 1 ? "was" : "were"} accepted without listening. ` +
+    `${count(c.unsettled, "span")} ${c.unsettled === 1 ? "is" : "are"} unsettled. ` +
     `Passages where both recognisers agreed were not re-listened to.`,
 } as const;
 
