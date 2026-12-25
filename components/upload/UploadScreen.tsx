@@ -96,7 +96,7 @@ export function UploadScreen() {
               <div role="progressbar" aria-label={upload.uploading} aria-valuenow={sending.percent} className="mt-6 h-3 border border-ink/40">
                 <div className="h-full origin-left bg-ink transition-transform" style={{ transform: `scaleX(${sending.percent / 100})` }} />
               </div>
-              <div className="mt-3 flex items-center justify-between font-mono text-sm">
+              <div className="mt-3 flex items-center justify-between text-sm tabular-nums">
                 <span className="tabular-nums">{upload.progress(sending.percent, mb(sending.loaded), mb(sending.total))}</span>
                 <button type="button" onClick={() => sending.control.abort()} className="min-h-11 px-2 underline underline-offset-4">{upload.cancel}</button>
               </div>

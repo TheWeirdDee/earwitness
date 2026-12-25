@@ -163,7 +163,7 @@ export function Review({ session, peaks, audioUrl, notice, saveFailed = false, o
             {spans.length === 0 ? review.nothingTitle : review.relisten(partOf(flagged, session.durationSeconds))}
           </h1>
           {spans.length > 0 && (
-            <p aria-live="polite" className={`mt-1.5 font-mono text-[0.8125rem] tabular-nums ${done ? "text-editor" : "text-pencil"}`}>
+            <p aria-live="polite" className={`mt-1.5 text-[0.9375rem] tabular-nums ${done ? "text-editor" : "text-pencil"}`}>
               {done ? review.allSettled(spans.length, spoken(listened)) : review.counter(settled, spans.length, spoken(left), spoken(session.durationSeconds))}
             </p>
           )}
@@ -199,7 +199,7 @@ export function Review({ session, peaks, audioUrl, notice, saveFailed = false, o
             className="fixed inset-x-0 bottom-0 z-20 max-h-[78svh] overflow-y-auto border-t border-ink bg-sheet px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(27_26_23/0.12)] lg:sticky lg:top-[6.75rem] lg:max-h-[calc(100svh-7.5rem)] lg:self-start lg:border lg:border-ink/25 lg:px-5 lg:py-4 lg:shadow-none"
           >
             <div className="mb-2 flex items-center gap-2 lg:mb-3">
-              <div role="group" aria-label={review.filterLabel} className="flex min-w-0 flex-1 gap-x-4 overflow-x-auto font-mono text-xs">
+              <div role="group" aria-label={review.filterLabel} className="flex min-w-0 flex-1 gap-x-4 overflow-x-auto text-sm">
                 {FILTERS.map((f) => (
                   <button key={f} type="button" aria-pressed={filter === f} onClick={() => dispatch({ type: "filter", filter: f })} className={`min-h-9 shrink-0 border-b-2 ${filter === f ? "border-ink" : "border-transparent text-pencil hover:text-ink"}`}>
                     {review.filters[f]}
@@ -230,9 +230,9 @@ export function Review({ session, peaks, audioUrl, notice, saveFailed = false, o
                   )}
                 </div>
               )}
-              <dl aria-label={review.keysLabel} className="mt-2 hidden flex-wrap gap-x-4 gap-y-1.5 border-t border-ink/20 pt-3 font-mono text-xs text-pencil lg:flex">
+              <dl aria-label={review.keysLabel} className="mt-2 hidden flex-wrap gap-x-4 gap-y-1.5 border-t border-ink/20 pt-3 text-sm text-pencil lg:flex">
                 {review.keys.map(([key, does]) => (
-                  <div key={key} className="flex gap-1.5"><dt className="text-ink">{key}</dt><dd>{does}</dd></div>
+                  <div key={key} className="flex gap-1.5"><dt className="font-medium text-ink">{key}</dt><dd>{does}</dd></div>
                 ))}
               </dl>
             </div>

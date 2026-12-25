@@ -20,7 +20,7 @@ function Split({ name, share, first, second, red }: { name: string; share: numbe
         <div className={tone("first")} style={{ width: `${share * 100}%` }} />
         <div className={`flex-1 ${tone("second")}`} />
       </div>
-      <p className="mt-2 flex justify-between font-mono text-xs"><span>{whole}% {first}</span><span>{100 - whole}% {second}</span></p>
+      <p className="mt-2 flex justify-between text-sm"><span>{whole}% {first}</span><span>{100 - whole}% {second}</span></p>
     </div>
   );
 }
@@ -35,8 +35,8 @@ function Silence({ silence, models }: Pick<Evidence, "silence" | "models">) {
       <ul className="mt-3 border-t border-ink/20">
         {real.invented.map((v) => (
           <li key={v.at} className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-ink/15 py-3">
-            <s className="text-2xl text-correction decoration-[1.5px]">{v.text}</s>
-            <span className="font-mono text-xs text-pencil">{s.at(clock(v.at), v.level, short(v.by))}</span>
+            <s className="font-serif text-2xl text-correction decoration-[1.5px]">{v.text}</s>
+            <span className="text-sm text-pencil">{s.at(clock(v.at), v.level, short(v.by))}</span>
           </li>
         ))}
       </ul>
@@ -48,7 +48,7 @@ function Silence({ silence, models }: Pick<Evidence, "silence" | "models">) {
 
 export default function EvidencePage() {
   const results = readEvidence(), { accented, models, silence, runs } = results;
-  const number = `${cell} text-right font-mono text-sm tabular-nums`, h = copy.speakers.head, m = copy.misses.head, stages = copy.runs.stages;
+  const number = `${cell} text-right tabular-nums`, h = copy.speakers.head, m = copy.misses.head, stages = copy.runs.stages;
   const stage = (name: string) => (name.startsWith("listened") ? stages.listened : name in stages ? stages[name as keyof typeof stages] : name);
   return (
     <Page title={landing.evidence.claim} lead={copy.lead(accented.clips, accented.speakers, (accented.seconds / 60).toFixed(0))}>
@@ -76,9 +76,9 @@ export default function EvidencePage() {
         <Table head={[m.reference, m.a, m.b, m.clip, m.at]} className="min-w-[38rem]">
           {accented.misses.map((x, i) => (
             <tr key={i}>
-              <td className={`${cell} text-lg`}>{x.reference || <span className="font-mono text-xs text-pencil">{copy.misses.none}</span>}</td>
-              <td className={`${cell} text-lg text-correction`}>{x.a || <span className="font-mono text-xs">{copy.misses.none}</span>}</td>
-              <td className={`${cell} text-lg`}>{x.b || <span className="font-mono text-xs text-pencil">{copy.misses.none}</span>}</td>
+              <td className={`${cell} font-serif text-xl`}>{x.reference || <span className="font-sans text-sm text-pencil">{copy.misses.none}</span>}</td>
+              <td className={`${cell} font-serif text-xl text-correction`}>{x.a || <span className="font-sans text-sm">{copy.misses.none}</span>}</td>
+              <td className={`${cell} font-serif text-xl`}>{x.b || <span className="font-sans text-sm text-pencil">{copy.misses.none}</span>}</td>
               <td className={`${cell} font-mono text-xs text-pencil`}>{x.clip}</td>
               <td className={number}>{x.at.toFixed(1)} s</td>
             </tr>
@@ -96,7 +96,7 @@ export default function EvidencePage() {
         <p className="max-w-[60ch] text-lg">{copy.runs.line(Math.round(runs.long.minutes))}</p>
         <ol className="mt-4 max-w-xl border-t border-ink/20">
           {runs.long.stages.map((s) => (
-            <li key={s.name} className="flex justify-between gap-6 border-b border-ink/15 py-2.5 text-lg"><span>{stage(s.name)}</span><span className="font-mono text-sm">{s.at}</span></li>
+            <li key={s.name} className="flex justify-between gap-6 border-b border-ink/15 py-2.5 text-lg"><span>{stage(s.name)}</span><span className="tabular-nums">{s.at}</span></li>
           ))}
         </ol>
         <h3 className="mt-10 text-xl font-medium">{copy.runs.refusalTitle}</h3>

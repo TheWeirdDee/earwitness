@@ -58,7 +58,7 @@ export function LocalScreen() {
   if (loaded) {
     return (
       <>
-        <p className="border-b border-ink/20 bg-sheet px-4 py-2.5 text-center font-mono text-xs sm:px-8">{local.fixed}</p>
+        <p className="border-b border-ink/20 bg-sheet px-4 py-2.5 text-center text-sm sm:px-8">{local.fixed}</p>
         {exporting ? (
           <div className="mx-auto max-w-[80rem] px-4 pt-6 pb-24 sm:px-8">
             <button type="button" onClick={() => setExporting(false)} className="mb-6 min-h-11 underline decoration-ink/40 underline-offset-4">{local.showReview}</button>

@@ -50,7 +50,7 @@ export default function DocsPage() {
       <Part title={copy.creditsTitle}>
         <Table head={[copy.creditsHead.name, copy.creditsHead.use, copy.creditsHead.licence]} className="min-w-[36rem] text-lg">
           {copy.credits.map((c) => (
-            <tr key={c.name}><td className={cell}><a className={link} href={c.href}>{c.name}</a></td><td className={cell}>{c.use}</td><td className={`${cell} font-mono text-sm`}>{c.licence}</td></tr>
+            <tr key={c.name}><td className={cell}><a className={link} href={c.href}>{c.name}</a></td><td className={cell}>{c.use}</td><td className={`${cell}`}>{c.licence}</td></tr>
           ))}
         </Table>
         <p className="mt-6 text-lg">{copy.creditsRest} <a className={link} href={landing.footer.repo}>{landing.footer.source}</a></p>

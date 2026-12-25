@@ -75,7 +75,7 @@ export function QueueCard(props: QueueCardProps) {
     <div className="flex flex-col gap-2.5 lg:gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={`text-xl font-medium ${chosen ? "text-editor" : "text-correction"}`}>{review.kinds[span.kind]}</h2>
-        <span className="shrink-0 font-mono text-xs text-pencil tabular-nums">
+        <span className="shrink-0 text-sm text-pencil tabular-nums">
           {clock(span.start)}
           {span.label && ` \u00b7 ${review[span.label]}`}
         </span>
@@ -83,7 +83,7 @@ export function QueueCard(props: QueueCardProps) {
 
       <Wave peaks={peaks} speech={session.speech} spans={session.spans} from={from} to={to} height={48} label={review.kinds[span.kind]} selected={span.id} focus={span} player={player} />
 
-      <div className="flex items-center gap-2 font-mono text-xs">
+      <div className="flex items-center gap-2 text-sm">
         <button type="button" onClick={props.onReplay} className="flex min-h-11 items-center gap-2 bg-ink px-4 text-sm text-paper hover:bg-ink/85">
           {player.playing ? <Pause weight="fill" /> : <Play weight="fill" />}
           {player.playing ? review.pause : review.play}
@@ -102,8 +102,8 @@ export function QueueCard(props: QueueCardProps) {
         <dl className="max-h-[22svh] overflow-y-auto border-y border-ink/20 lg:max-h-[34svh]">
           {(["a", "b"] as const).map((id) => (
             <div key={id} className={`py-1.5 lg:py-2.5 ${id === "b" ? "border-t border-dashed border-ink/25" : ""}`}>
-              <dt className="mb-0.5 font-mono text-xs text-pencil">{review.reading(id === "a" ? "A" : "B", shortName(session.recognisers[id]))}</dt>
-              <dd className="text-[1.0625rem] leading-snug">
+              <dt className="mb-0.5 text-sm text-pencil">{review.reading(id === "a" ? "A" : "B", shortName(session.recognisers[id]))}</dt>
+              <dd className="font-serif text-[1.125rem] leading-snug">
                 <span className="text-pencil"><span className="max-lg:hidden">{textOf(before.slice(0, -NEAR))} </span>{textOf(before.slice(-NEAR))} </span>
                 <Reading words={span[id]} against={span[id === "a" ? "b" : "a"]} side={id} />
                 <span className="text-pencil"> {textOf(after.slice(0, NEAR))}<span className="max-lg:hidden"> {textOf(after.slice(NEAR))}</span></span>
@@ -116,7 +116,7 @@ export function QueueCard(props: QueueCardProps) {
       {chosen && (
         <p className="text-editor">
           {decisionLabel(chosen)}
-          {chosen.kind === "typed" && <span className="italic">: {chosen.text}</span>}
+          {chosen.kind === "typed" && <span className="font-serif italic">: {chosen.text}</span>}
         </p>
       )}
 
@@ -133,7 +133,7 @@ export function QueueCard(props: QueueCardProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-between font-mono text-xs">
+      <div className="flex items-center justify-between text-sm">
         <button type="button" onClick={props.onUndo} disabled={!props.canUndo} className="flex min-h-11 items-center gap-1.5 pr-3 enabled:hover:underline disabled:opacity-45">
           <ArrowUUpLeft /> {review.undo}
         </button>
@@ -160,10 +160,10 @@ function TypeBox({ span, onDone }: { span: Span; onDone(text: string | null): vo
         if (text.trim() !== "") onDone(text.trim());
       }}
     >
-      <label className="font-mono text-xs text-pencil" htmlFor="typed">{review.typeLabel}</label>
+      <label className="text-sm text-pencil" htmlFor="typed">{review.typeLabel}</label>
       <textarea
         id="typed" ref={field} value={text} rows={2} maxLength={2000} onChange={(e) => setText(e.target.value)}
-        className="w-full resize-y border border-editor bg-white/50 p-2.5 text-lg text-editor"
+        className="w-full resize-y border border-editor bg-white/50 p-2.5 font-serif text-lg text-editor"
         onKeyDown={(e) => {
           if (e.key === "Escape") onDone(null);
           if (e.key === "Enter" && !e.shiftKey) {

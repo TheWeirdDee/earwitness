@@ -19,7 +19,7 @@ function Stop({ name, line, strong = false }: { name: string; line: string; stro
 
 /** Two arrows, there and back, with what travels on each. Upright on a phone, level on a laptop. */
 function Way({ there, back, sound }: { there: ReactNode; back: ReactNode; sound: boolean }) {
-  const arrow = "flex items-center gap-2 font-mono text-xs leading-tight";
+  const arrow = "flex items-center gap-2 text-sm leading-tight";
   return (
     <div className="flex justify-around gap-4 py-3 lg:flex-col lg:justify-center lg:gap-5 lg:px-3 lg:py-0">
       <div className={`${arrow} lg:flex-col lg:items-stretch lg:gap-1.5 ${sound ? "text-correction" : ""}`}>

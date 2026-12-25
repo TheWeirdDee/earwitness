@@ -27,7 +27,7 @@ export function Table({ head, children, className = "" }: { head: readonly strin
   return (
     <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" tabIndex={0} role="group" aria-label={head.join(", ")}>
       <table className={`w-full border-collapse text-left align-top ${className}`}>
-        <thead className="font-mono text-xs text-pencil"><tr>{head.map((h) => <th key={h} scope="col" className="border-b border-ink/40 py-2 pr-5 font-normal whitespace-nowrap last:pr-0">{h}</th>)}</tr></thead>
+        <thead className="text-sm text-pencil"><tr>{head.map((h) => <th key={h} scope="col" className="border-b border-ink/40 py-2 pr-5 font-normal whitespace-nowrap last:pr-0">{h}</th>)}</tr></thead>
         <tbody>{children}</tbody>
       </table>
     </div>

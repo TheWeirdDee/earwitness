@@ -45,7 +45,7 @@ export function Processing({ stage, onRetry }: { stage: Extract<Stage, { at: "op
       <div className="mt-8 h-24 border-y border-ink/25">
         {peaks && work && <Wave peaks={peaks} speech={[{ start: 0, end: work.durationSeconds }]} spans={[]} from={0} to={work.durationSeconds} height={94} label={processing.title} selected={null} />}
       </div>
-      <dl aria-live="polite" className="mt-8 font-mono text-sm sm:text-base">
+      <dl aria-live="polite" className="mt-8 text-base tabular-nums sm:text-lg">
         {rows.map(([name, status, finished]) => (
           <div key={name} className="flex justify-between gap-6 border-b border-ink/15 py-3">
             <dt>{name}</dt>
