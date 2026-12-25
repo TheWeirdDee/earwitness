@@ -13,6 +13,7 @@ const cases: Array<{ name: string; a: Word[]; b: Word[]; speech: SpeechSegment[]
   { name: "insertion at the start", a: say("so we left early"), b: say("we left early", 0.4), speech: all },
   { name: "insertion at the end", a: say("we left early today"), b: say("we left early"), speech: all },
   { name: "a number written two ways", a: say("it cost 65 naira"), b: say("it cost sixty-five naira"), speech: all },
+  { name: "a year", a: say("back in 2026 we met"), b: say("back in twenty twenty six we met"), speech: all },
   { name: "a changed number", a: say("it cost 65 naira"), b: say("it cost fifty-five naira"), speech: all },
   { name: "a stutter", a: say("we we went home"), b: say("we went home", 0.4), speech: all },
   { name: "a contraction", a: say("I can't go"), b: say("I cannot go"), speech: all },
@@ -28,7 +29,7 @@ const { session } = JSON.parse(readFileSync("public/demo/phone/session.json", "u
 const stream = (key: "a" | "b") => [...session.agreed, ...session.spans.flatMap((s) => s[key])].sort((x, y) => x.start - y.start);
 cases.push({ name: "a real four-minute interview", a: stream("a"), b: stream("b"), speech: session.speech });
 
-const words = ["Can't", "\u201cDon\u2019t,\u201d", "65%", "3.5", "1,250", "twenty-one", "21st", "the.", "\u2014", "Umm,", "we're", "caf\u00e9", "Olú", "and/or", "100", "it's", "B.B.C.", "he'd"];
+const words = ["Can't", "\u201cDon\u2019t,\u201d", "65%", "3.5", "1,250", "twenty-one", "21st", "the.", "\u2014", "Umm,", "we're", "caf\u00e9", "Olú", "and/or", "100", "it's", "B.B.C.", "he'd", "2026.", "1935", "1900", "2005"];
 const probabilities = Array.from({ length: 400 }, (_, i) => (i % 97 < 40 ? 0.9 : i % 97 < 46 ? 0.42 : i % 13 === 0 ? 0.6 : 0.05));
 writeFileSync("tests/fixtures/rules.json", JSON.stringify({
   normalise: words.map((w) => [w, normalise(w)]),

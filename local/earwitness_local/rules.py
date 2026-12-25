@@ -78,6 +78,9 @@ def _ordinal(n: int) -> str:
 
 
 def _spell_out(part: str) -> str:
+    year = re.fullmatch(r"(1[1-9]|20)([1-9][0-9])", part)
+    if year:
+        return f"{_number(int(year[1]))} {_number(int(year[2]))}"
     if re.fullmatch(r"[0-9]{1,3}", part) and int(part) <= 100:
         return _number(int(part))
     if re.fullmatch(r"[0-9]{1,3}(st|nd|rd|th)", part) and int(part[:-2]) <= 100:

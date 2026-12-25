@@ -46,7 +46,12 @@ function trimEdges(word: string): string {
   return chars.slice(from, to).join("");
 }
 
+/** Years are said in two halves: "2026" is "twenty twenty six". */
+const YEAR = /^(1[1-9]|20)([1-9]\d)$/;
+
 function spellOut(part: string): string {
+  const year = YEAR.exec(part);
+  if (year) return `${numberToWords(Number(year[1]))} ${numberToWords(Number(year[2]))}`;
   const n = Number.parseInt(part, 10);
   if (/^\d{1,3}$/.test(part) && n <= 100) return numberToWords(n);
   return /^\d{1,3}(st|nd|rd|th)$/.test(part) && n <= 100 ? ordinal(n) : part;
