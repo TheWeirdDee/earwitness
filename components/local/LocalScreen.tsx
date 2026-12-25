@@ -44,6 +44,9 @@ export function LocalScreen() {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
 
+  // Everything this page may need is loaded up front, so it still exports Word files with the network off.
+  useEffect(() => void import("docx"), []);
+
   const open = async () => {
     if (!json || !audio) return;
     const parsed = parseLocalFile(await json.text());
