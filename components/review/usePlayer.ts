@@ -5,10 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 export interface Region { from: number; to: number }
 type Listener = (time: number) => void;
 
+/** "blocked": the browser refused to start. "failed": the audio itself didn't load. */
+export type Trouble = "blocked" | "failed";
+
 export interface Player {
   playing: boolean;
   rate: number;
-  failed: boolean;
+  trouble: Trouble | null;
   /** Plays a region on repeat, from its start. */
   loop(region: Region): void;
   /** Plays on from a time, with no end. */
@@ -20,14 +23,25 @@ export interface Player {
   onTime(listener: Listener): () => void;
 }
 
-/** One audio element. Reports real seconds spent playing, so listening is counted and never guessed. */
+/**
+ * How much audio really played between two looks at the clock. A standstill (buffering) is nothing,
+ * and a jump the clock can't explain (a seek) is nothing.
+ */
+export function playedBetween(before: number, after: number, elapsed: number, rate: number): number {
+  const moved = after - before;
+  return moved > 0 && moved <= elapsed * rate + 0.35 ? moved : 0;
+}
+
+/** One audio element. Reports the seconds of audio that played, so listening is counted and never guessed. */
 export function usePlayer(url: string, onPlayed: (time: number, seconds: number) => void): Player {
   const audio = useRef<HTMLAudioElement | null>(null);
   const region = useRef<Region | null>(null);
+  const place = useRef(0);
+  const speed = useRef(1);
   const listeners = useRef(new Set<Listener>());
   const report = useRef(onPlayed);
   const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [rate, setRateState] = useState(1);
 
   useEffect(() => {
@@ -38,14 +52,19 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
     const element = new Audio();
     element.preload = "metadata";
     element.src = url;
+    element.defaultPlaybackRate = speed.current;
+    element.playbackRate = speed.current;
+    if (place.current > 0) element.currentTime = place.current;
     audio.current = element;
     let frame = 0, lastClock = 0, lastTime = 0;
     const tell = () => listeners.current.forEach((listener) => listener(element.currentTime));
 
     const step = () => {
       const clock = performance.now(), time = element.currentTime, area = region.current;
-      // Only time in which the audio really moved counts. Buffering doesn't.
-      if (!element.paused && lastClock > 0 && time > lastTime) report.current(time, Math.min(1, (clock - lastClock) / 1000));
+      if (lastClock > 0 && !element.seeking) {
+        const seconds = playedBetween(lastTime, time, (clock - lastClock) / 1000, element.playbackRate);
+        if (seconds > 0) report.current(time, seconds);
+      }
       lastClock = clock;
       lastTime = time;
       if (area && !element.paused && time >= area.to) {
@@ -61,6 +80,7 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
     const started = () => {
       lastClock = performance.now();
       lastTime = element.currentTime;
+      setTrouble(null);
       setPlaying(true);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(run);
@@ -71,24 +91,31 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
       lastClock = 0;
       setPlaying(false);
     };
-    const broken = () => setFailed(true);
+    const jumped = () => {
+      lastTime = element.currentTime;
+      tell();
+    };
+    const loaded = () => setTrouble(null);
+    const broken = () => {
+      cancelAnimationFrame(frame);
+      setPlaying(false);
+      setTrouble("failed");
+    };
     // Hidden tabs get no animation frames. This keeps the loop and the count right there too.
     const background = () => {
       if (document.hidden) step();
     };
-    element.addEventListener("play", started);
-    element.addEventListener("pause", stopped);
-    element.addEventListener("ended", stopped);
-    element.addEventListener("seeked", tell);
-    element.addEventListener("error", broken);
-    element.addEventListener("timeupdate", background);
+    const events = { play: started, pause: stopped, ended: stopped, seeked: jumped, loadedmetadata: loaded, error: broken, timeupdate: background };
+    for (const [name, handler] of Object.entries(events)) element.addEventListener(name, handler);
     return () => {
       cancelAnimationFrame(frame);
-      element.removeEventListener("error", broken);
+      for (const [name, handler] of Object.entries(events)) element.removeEventListener(name, handler);
+      place.current = element.currentTime;
       element.pause();
       element.removeAttribute("src");
       element.load();
       audio.current = null;
+      setPlaying(false);
     };
   }, [url]);
 
@@ -96,7 +123,12 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
     const element = audio.current;
     if (!element) return;
     element.currentTime = time;
-    element.play().catch(() => setPlaying(false));
+    element.play().catch((error: unknown) => {
+      // A pause that lands before playback begins is not a problem.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setPlaying(false);
+      setTrouble(element.error ? "failed" : "blocked");
+    });
   }, []);
 
   const controls = useMemo(() => ({
@@ -115,6 +147,7 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
     },
     pause: () => audio.current?.pause(),
     setRate(next: number) {
+      speed.current = next;
       if (audio.current) {
         audio.current.defaultPlaybackRate = next;
         audio.current.playbackRate = next;
@@ -128,5 +161,5 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
     },
   }), [start]);
 
-  return useMemo(() => ({ playing, rate, failed, ...controls }), [playing, rate, failed, controls]);
+  return useMemo(() => ({ playing, rate, trouble, ...controls }), [playing, rate, trouble, controls]);
 }

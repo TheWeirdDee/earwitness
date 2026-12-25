@@ -1,16 +1,16 @@
 "use client";
 
-import { DownloadSimple } from "@phosphor-icons/react";
-import { useMemo, useState } from "react";
+import { ClosedCaptioning, DownloadSimple, FileDoc, FileText, type Icon } from "@phosphor-icons/react";
+import { useMemo, useState, type ReactNode } from "react";
 import { exporting } from "@/content/copy";
-import { toDocx } from "@/lib/export/docx";
+import { splitUnsettled, toDocx } from "@/lib/export/docx";
 import { methodNote, textParagraphs, toSrt, toTxt } from "@/lib/export/text";
 import { countSession } from "@/lib/session/settle";
 import type { Session } from "@/lib/types";
-import { splitUnsettled } from "@/lib/export/docx";
 
 type Format = keyof typeof exporting.files;
-const FORMATS: readonly Format[] = ["docx", "txt", "srt"];
+const FORMATS: ReadonlyArray<readonly [Format, Icon]> = [["docx", FileDoc], ["txt", FileText], ["srt", ClosedCaptioning]];
+const SHOWN = 6;
 
 /** Files are made in the browser, so exporting sends nothing anywhere. */
 async function make(session: Session, format: Format, timecodes: boolean): Promise<Blob> {
@@ -19,64 +19,78 @@ async function make(session: Session, format: Format, timecodes: boolean): Promi
   return new Blob([toSrt(session)], { type: "application/x-subrip;charset=utf-8" });
 }
 
-export function ExportPanel({ session }: { session: Session }) {
+export function saveFile(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export const baseName = (name: string) => name.replace(/\.[^.]{1,5}$/, "").replace(/[\\/:*?"<>|]+/g, " ").trim() || "interview";
+
+/** The file cards beside the page they make. */
+export function ExportPanel({ session, name, children }: { session: Session; name: string; children?: ReactNode }) {
   const [timecodes, setTimecodes] = useState(true);
   const [busy, setBusy] = useState<Format | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; say: string } | null>(null);
   const unsettled = useMemo(() => countSession(session).unsettled, [session]);
-  const preview = useMemo(() => textParagraphs(session).slice(0, 4), [session]);
+  const all = useMemo(() => textParagraphs(session), [session]);
 
   const download = async (format: Format) => {
     setBusy(format);
-    setFailed(false);
+    setResult(null);
     try {
-      const url = URL.createObjectURL(await make(session, format, timecodes));
-      const link = Object.assign(document.createElement("a"), { href: url, download: `interview.${format}` });
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      saveFile(await make(session, format, timecodes), `${baseName(name)}.${format}`);
+      setResult({ ok: true, say: exporting.made(exporting.files[format].name) });
     } catch {
-      setFailed(true);
+      setResult({ ok: false, say: exporting.failed });
     } finally {
       setBusy(null);
     }
   };
 
   return (
-    <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[22rem_1fr]">
-      <div>
-        <ul className="border-t border-ink/25">
-          {FORMATS.map((format) => (
-            <li key={format} className="border-b border-ink/25">
-              <button type="button" onClick={() => void download(format)} disabled={busy !== null} className="group flex w-full items-center justify-between gap-4 py-4 text-left hover:text-editor disabled:opacity-60">
-                <span>
-                  <span className="block text-xl font-medium">{exporting.files[format].name}</span>
-                  <span className="text-pencil">{busy === format ? exporting.preparing : exporting.files[format].line}</span>
-                </span>
-                <DownloadSimple size={24} aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <label className="mt-4 flex min-h-11 items-center gap-3">
-          <input type="checkbox" checked={timecodes} onChange={(e) => setTimecodes(e.target.checked)} className="size-5 accent-editor" />
-          {exporting.timecodes}
-        </label>
-        {unsettled > 0 && <p className="mt-3 text-correction">{exporting.open(unsettled)}</p>}
-        {failed && <p role="alert" className="mt-3 text-correction">{exporting.failed}</p>}
+    <div id="work" className="mx-auto grid max-w-[84rem] gap-x-14 gap-y-12 px-4 pt-8 pb-20 sm:px-8 sm:pt-12 lg:grid-cols-[23rem_minmax(0,1fr)]">
+      <div className="space-y-10">
+        <section aria-labelledby="files">
+          <h2 id="files" className="text-2xl font-medium tracking-[-0.02em]">{exporting.filesTitle}</h2>
+          <p className="mt-1 text-pencil">{exporting.filesLine}</p>
+          <p className={`mt-4 rounded-xl px-4 py-3 text-[0.95rem] ${unsettled > 0 ? "bg-correction/9 text-correction" : "bg-editor/10 text-editor"}`}>{unsettled > 0 ? exporting.open(unsettled) : exporting.allSettled}</p>
+          <ul className="mt-4 space-y-2.5">
+            {FORMATS.map(([format, Glyph]) => (
+              <li key={format}>
+                <button type="button" onClick={() => void download(format)} disabled={busy !== null} aria-label={exporting.download(exporting.files[format].name)} className="flex w-full items-center gap-4 rounded-2xl border border-ink/15 bg-sheet px-4 py-3.5 text-left transition-colors hover:border-ink/60 disabled:opacity-60">
+                  <Glyph size={30} weight="light" aria-hidden className="shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg leading-snug font-medium">{exporting.files[format].name}</span>
+                    <span className="block text-[0.9rem] text-pencil">{busy === format ? exporting.preparing : exporting.files[format].line}</span>
+                  </span>
+                  <DownloadSimple size={20} aria-hidden className="shrink-0" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <label className="mt-3 flex min-h-11 items-center gap-3 px-1 text-[0.95rem]">
+            <input type="checkbox" checked={timecodes} onChange={(e) => setTimecodes(e.target.checked)} className="size-5 accent-editor" />
+            {exporting.timecodes}
+          </label>
+          <p role="status" className={`min-h-6 px-1 text-[0.95rem] ${result?.ok === false ? "text-correction" : "text-editor"}`}>{result?.say}</p>
+        </section>
+        {children}
       </div>
 
-      <article className="max-w-[46rem] bg-sheet px-6 py-10 shadow-[0_1px_0_rgb(27_26_23/0.15),0_12px_32px_rgb(27_26_23/0.08)] sm:px-14 sm:py-16">
-        <h2 className="text-2xl font-medium">{exporting.docTitle}</h2>
-        <div className="mt-6 max-h-[24rem] space-y-4 overflow-hidden [mask-image:linear-gradient(black_70%,transparent)]">
-          {preview.map((p) => (
-            <p key={p.time} className="text-[1.0625rem] leading-relaxed">
-              {timecodes && <span className="mr-2 font-mono text-xs text-pencil">{p.time}</span>}
-              {splitUnsettled(p.text).map((part, i) => <span key={i} className={part.unsettled ? "text-correction" : ""}>{part.text}</span>)}
+      <article aria-label={exporting.previewTitle} className="max-w-[48rem] rounded-2xl border border-ink/12 bg-sheet px-6 py-10 sm:px-14 sm:py-16">
+        <h2 className="font-serif text-3xl">{exporting.docTitle}</h2>
+        <div className="mt-6 space-y-4">
+          {all.slice(0, SHOWN).map((p, i) => (
+            <p key={`${p.time}${i}`} className="line-clamp-6 font-serif text-[1.125rem] leading-relaxed">
+              {timecodes && <span className="mr-2.5 font-mono text-xs text-pencil">{p.time}</span>}
+              {splitUnsettled(p.text).map((part, n) => <span key={n} className={part.unsettled ? "text-correction" : ""}>{part.text}</span>)}
             </p>
           ))}
         </div>
-        <h3 className="mt-6 border-t border-ink/20 pt-6 text-xl font-medium">{exporting.noteTitle}</h3>
-        <p className="mt-2 text-[1.0625rem] leading-relaxed">{methodNote(session)}</p>
+        {all.length > SHOWN && <p className="mt-5 text-[0.9rem] text-pencil">{exporting.more(all.length - SHOWN)}</p>}
+        <h3 className="mt-8 border-t border-ink/15 pt-8 font-serif text-2xl">{exporting.noteTitle}</h3>
+        <p className="mt-3 font-serif text-[1.125rem] leading-relaxed">{methodNote(session)}</p>
       </article>
     </div>
   );

@@ -1,33 +1,44 @@
 "use client";
 
+import { FileAudio, FileText, type Icon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { local, review } from "@/content/copy";
+import { footer, local, review } from "@/content/copy";
 import { decodePeaks, type Loaded } from "@/lib/client/sessions";
+import { spoken } from "@/lib/format";
 import { sessionSchema } from "@/lib/server/schema";
 import type { Session, Span } from "@/lib/types";
-import { ExportPanel } from "../export/ExportPanel";
+import { baseName, ExportPanel, saveFile } from "../export/ExportPanel";
 import { Review } from "../review/Review";
+import { Bar } from "../site/Bar";
+import { accent, outline, solid } from "../site/styles";
+import { lengthOf } from "../upload/length";
+
+interface LocalFile { session: Session; peaks: Uint8Array; packed: string }
 
 /** Reads the file the local command wrote. Null means it came from somewhere else. */
-export function parseLocalFile(text: string): { session: Session; peaks: Uint8Array } | null {
+export function parseLocalFile(text: string): LocalFile | null {
   try {
     const file: unknown = JSON.parse(text);
     if (file === null || typeof file !== "object" || !("session" in file) || !("peaks" in file) || typeof file.peaks !== "string") return null;
     const session = sessionSchema.safeParse(file.session);
-    return session.success && session.data.source === "local" ? { session: session.data, peaks: decodePeaks(file.peaks) } : null;
+    return session.success && session.data.source === "local" ? { session: session.data, peaks: decodePeaks(file.peaks), packed: file.peaks } : null;
   } catch {
     return null;
   }
 }
 
-function Picker({ label, accept, name, onPick }: { label: string; accept: string; name: string | undefined; onPick(file: File): void }) {
+/** Two lengths of one recording differ by a frame or two, never by seconds. */
+export const sameLength = (heard: number, expected: number) => Math.abs(heard - expected) <= Math.max(2, expected * 0.01);
+
+function Picker({ label, accept, icon: Glyph, file, onPick }: { label: string; accept: string; icon: Icon; file: File | undefined; onPick(file: File): void }) {
   return (
-    <label className="flex min-h-20 items-center justify-between gap-4 border-b border-ink/25 py-3 has-focus-visible:outline-2 has-focus-visible:outline-editor hover:text-editor">
-      <span className="text-xl">{label}</span>
-      <span className="truncate font-mono text-sm text-pencil">{name ?? accept}</span>
+    <label className={`flex min-h-20 items-center gap-4 rounded-2xl border bg-sheet px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-editor hover:border-ink/60 ${file ? "border-editor" : "border-ink/20"}`}>
+      <Glyph size={28} weight="light" aria-hidden className="shrink-0" />
+      <span className="min-w-0 flex-1"><span className="block font-medium">{label}</span><span className="block truncate text-[0.9rem] text-pencil">{file?.name ?? local.choose}</span></span>
       <input type="file" accept={accept} className="sr-only" onChange={(e) => {
-        const file = e.target.files?.[0];
-        if (file) onPick(file);
+        const picked = e.target.files?.[0];
+        e.target.value = "";
+        if (picked) onPick(picked);
       }} />
     </label>
   );
@@ -36,55 +47,91 @@ function Picker({ label, accept, name, onPick }: { label: string; accept: string
 export function LocalScreen() {
   const [json, setJson] = useState<File>();
   const [audio, setAudio] = useState<File>();
-  const [wrong, setWrong] = useState(false);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [loaded, setLoaded] = useState<(Loaded & { packed: string }) | null>(null);
   const [exporting, setExporting] = useState(false);
-  const url = loaded?.audioUrl;
+  const url = loaded?.audioUrl, touched = loaded?.session.spans.some((s) => s.decision !== null) ?? false;
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
+  useEffect(() => {
+    if (!touched) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [touched]);
 
   // Everything this page may need is loaded up front, so it still exports Word files with the network off.
   useEffect(() => void import("docx"), []);
 
   const open = async () => {
     if (!json || !audio) return;
-    const parsed = parseLocalFile(await json.text());
-    setWrong(!parsed);
-    if (parsed) setLoaded({ ...parsed, audioUrl: URL.createObjectURL(audio) });
+    setBusy(true);
+    setProblem(null);
+    const parsed = parseLocalFile(await json.text()), heard = await lengthOf(audio);
+    setBusy(false);
+    if (!parsed) return setProblem(local.wrongFile);
+    if (heard.state === "unreadable") return setProblem(local.badAudio);
+    if (heard.state === "known" && !sameLength(heard.seconds, parsed.session.durationSeconds)) return setProblem(local.wrongAudio(spoken(heard.seconds), spoken(parsed.session.durationSeconds)));
+    setLoaded({ ...parsed, audioUrl: URL.createObjectURL(audio) });
   };
   const change = (spans: Span[]) => setLoaded((now) => (now ? { ...now, session: { ...now.session, spans } } : now));
 
   if (loaded) {
+    const name = audio?.name ?? review.untitled;
+    if (exporting) {
+      return (
+        <div className="app min-h-svh bg-paper">
+          <Bar title={name} meta={spoken(loaded.session.durationSeconds)}><button type="button" onClick={() => setExporting(false)} className={outline}>{review.back}</button></Bar>
+          <ExportPanel session={loaded.session} name={name} />
+        </div>
+      );
+    }
     return (
-      <>
-        <p className="border-b border-ink/20 bg-sheet px-4 py-2.5 text-center text-sm sm:px-8">{local.fixed}</p>
-        {exporting ? (
-          <div className="mx-auto max-w-[80rem] px-4 pt-6 pb-24 sm:px-8">
-            <button type="button" onClick={() => setExporting(false)} className="mb-6 min-h-11 underline decoration-ink/40 underline-offset-4">{local.showReview}</button>
-            <ExportPanel session={loaded.session} />
-          </div>
-        ) : (
-          <Review session={loaded.session} peaks={loaded.peaks} audioUrl={loaded.audioUrl} onChange={change} notice={local.unsaved}
-            exportAction={(primary) => (
-              <button type="button" onClick={() => setExporting(true)} className={`min-h-11 px-5 ${primary ? "bg-editor text-paper" : "border border-ink/40 hover:border-ink"}`}>{review.export}</button>
-            )} />
+      <Review
+        session={loaded.session} peaks={loaded.peaks} audioUrl={loaded.audioUrl} title={name} onChange={change} notice={`${local.fixed} ${local.unsaved}`}
+        onReloadAudio={() => audio && setLoaded((now) => (now ? { ...now, audioUrl: URL.createObjectURL(audio) } : now))}
+        status={(
+          <span className="flex items-center gap-2 text-pencil">
+            {local.tabOnly}
+            <button type="button" className="min-h-11 text-ink underline underline-offset-4" onClick={() => saveFile(
+              new Blob([JSON.stringify({ session: loaded.session, peaks: loaded.packed })], { type: "application/json" }), `${baseName(name)}.earwitness.json`,
+            )}>{local.saveCopy}</button>
+          </span>
         )}
-      </>
+        exportAction={(primary) => <button type="button" onClick={() => setExporting(true)} className={primary ? accent : outline}>{review.export}</button>}
+      />
     );
   }
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-8 sm:py-24">
-      <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">{local.title}</h1>
-      <p className="mt-4 text-lg text-pencil">{local.fixed}</p>
-      <div className="mt-10 border-t border-ink/25">
-        <Picker label={local.pickSession} accept=".json" name={json?.name} onPick={setJson} />
-        <Picker label={local.pickAudio} accept="audio/*,.m4a,.ogg,.webm,.flac" name={audio?.name} onPick={setAudio} />
+    <div className="wide py-14 sm:py-20">
+      <h1 className="claim text-[clamp(2.5rem,6vw,4.5rem)]">{local.title}</h1>
+      <p className="mt-5 max-w-[52ch] text-lg text-pencil sm:text-xl">{local.lead}</p>
+      <div className="mt-14 grid gap-x-20 gap-y-14 lg:grid-cols-2">
+        <section aria-labelledby="make" className="min-w-0">
+          <h2 id="make" className="text-2xl font-medium tracking-[-0.02em]">{local.makeTitle}</h2>
+          <ol className="mt-5 space-y-3">
+            {local.make.map((step, i) => <li key={step} className="flex gap-4"><span className="font-mono text-pencil">{i + 1}</span><span className="max-w-[48ch]">{step}</span></li>)}
+          </ol>
+          <div className="mt-6 flex items-start justify-between gap-3 rounded-2xl bg-ink p-4 text-paper">
+            <pre className="min-w-0 overflow-x-auto py-2 font-mono text-sm leading-relaxed">{local.command}</pre>
+            <button type="button" className="min-h-11 shrink-0 rounded-xl px-3 text-sm hover:bg-paper/12" onClick={() => void navigator.clipboard.writeText(local.command).then(() => setCopied(true), () => undefined)}>{copied ? local.copied : local.copy}</button>
+          </div>
+          <a href={`${footer.repo.href}/tree/main/local`} className="mt-2 inline-flex min-h-11 items-center underline underline-offset-4">{local.source}</a>
+        </section>
+        <section aria-labelledby="open">
+          <h2 id="open" className="text-2xl font-medium tracking-[-0.02em]">{local.openTitle}</h2>
+          <p className="mt-1 text-pencil">{local.fixed}</p>
+          <div className="mt-5 space-y-3">
+            <Picker label={local.pickSession} accept=".json" icon={FileText} file={json} onPick={setJson} />
+            <Picker label={local.pickAudio} accept="audio/*,.m4a,.ogg,.webm,.flac" icon={FileAudio} file={audio} onPick={setAudio} />
+          </div>
+          {problem && <p role="alert" className="mt-4 text-correction">{problem}</p>}
+          <button type="button" disabled={!json || !audio || busy} onClick={() => void open()} className={`${solid} mt-5 min-h-12 px-6`}>{busy ? local.opening : local.open}</button>
+        </section>
       </div>
-      {wrong && <p role="alert" className="mt-4 text-correction">{local.wrongFile}</p>}
-      <button type="button" disabled={!json || !audio} onClick={() => void open()} className="mt-8 min-h-12 bg-ink px-6 text-lg text-paper disabled:opacity-40">{local.open}</button>
-      <p className="mt-16 text-pencil">{local.howTo}</p>
-      <pre className="mt-2 overflow-x-auto border border-ink/25 bg-sheet p-4 font-mono text-sm">{local.command}</pre>
     </div>
   );
 }

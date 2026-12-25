@@ -1,23 +1,22 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useEffect, useMemo, useRef, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { review } from "@/content/copy";
 import { clock } from "@/lib/format";
 import { paragraphs, settledText, textOf, type Item, type Paragraph } from "@/lib/session/settle";
 import type { Session, Span } from "@/lib/types";
-import { Caret, DeleteLoop, Query, Settled } from "./marks";
+import { Caret, DeleteLoop } from "./marks";
 import type { Player } from "./usePlayer";
 
-/** What a flagged span looks like on the proof: struck, underlined, inserted or settled. */
+/** What a flagged span looks like in the text: struck, underlined, inserted or settled. */
 export function MarkedSpan({ span, current }: { span: Span; current: boolean }) {
   const draft = textOf(span.a), other = textOf(span.b), settled = settledText(span);
-  const ring = current ? "rounded-xs bg-[color-mix(in_srgb,currentColor_13%,transparent)] outline-2 outline-offset-2 outline-current" : "";
+  const ring = current ? "rounded-md bg-[color-mix(in_srgb,currentColor_13%,transparent)] outline-2 outline-offset-3 outline-current" : "hover:bg-[color-mix(in_srgb,currentColor_9%,transparent)] rounded-md";
 
   if (settled !== null) {
-    const removed = draft || other;
     return (
       <span className={`text-editor transition-colors duration-500 ${ring}`}>
-        {settled !== "" ? <span className="underline decoration-1 underline-offset-4">{settled}</span> : <s className="opacity-70">{removed || "\u2038"}</s>}
+        {settled !== "" ? settled : <s className="opacity-65">{draft || other || "\u2038"}</s>}
       </span>
     );
   }
@@ -32,7 +31,7 @@ export function MarkedSpan({ span, current }: { span: Span; current: boolean }) 
   if (span.kind === "unheard") {
     return (
       <span className={`text-correction ${ring}`}>
-        <Caret /> <span className="font-mono text-[0.68em]">{review.unheardMark}</span>
+        <Caret /> <span className="font-sans text-[0.72em]">{review.unheardMark}</span>
       </span>
     );
   }
@@ -40,11 +39,11 @@ export function MarkedSpan({ span, current }: { span: Span; current: boolean }) 
     return (
       <span className={`text-correction ${ring}`}>
         <Caret />
-        <span className="text-[0.88em] italic">{other}</span>
+        <span className="italic">{other}</span>
       </span>
     );
   }
-  return <span className={`text-correction underline decoration-2 underline-offset-4 ${ring}`}>{draft}</span>;
+  return <span className={`text-correction underline decoration-2 underline-offset-[5px] ${span.label === "trivial" ? "decoration-dotted" : ""} ${ring}`}>{draft}</span>;
 }
 
 const kindLabel = (span: Span) => `${review.kinds[span.kind]}: ${textOf(span.a) || textOf(span.b) || review.unheardMark}`;
@@ -54,15 +53,8 @@ function Piece({ item, selected }: { item: Item; selected: string | null }) {
   const { span } = item, current = span.id === selected;
   return (
     <>
-      <span
-        role="button" tabIndex={current ? 0 : -1} data-t={span.start} data-span={span.id} aria-current={current || undefined}
-        aria-label={kindLabel(span)} className="cursor-pointer scroll-mt-28"
-      >
+      <span role="button" tabIndex={current ? 0 : -1} data-t={span.start} data-span={span.id} aria-current={current || undefined} aria-label={kindLabel(span)} className="cursor-pointer">
         <MarkedSpan span={span} current={current} />
-      </span>
-      {/* No top is set, so the mark stays on its own line of text and hangs in the margin. */}
-      <span aria-hidden className="absolute right-0 hidden sm:block">
-        {span.decision ? <Settled className="text-editor" /> : span.kind === "disputed" ? <Query className="text-correction" /> : null}
       </span>{" "}
     </>
   );
@@ -70,9 +62,9 @@ function Piece({ item, selected }: { item: Item; selected: string | null }) {
 
 const Block = memo(function Block({ paragraph, selected }: { paragraph: Paragraph; selected: string | null }) {
   return (
-    <div className="relative grid grid-cols-[3.25rem_1fr] gap-x-3 sm:grid-cols-[4.5rem_1fr] sm:pr-10 [contain-intrinsic-size:auto_7rem] [content-visibility:auto]">
-      <span className="pt-[0.45em] text-right font-mono text-xs text-pencil tabular-nums">{clock(paragraph.start)}</span>
-      <p className="font-serif text-[1.1875rem] leading-[1.75] text-pretty sm:text-[1.3125rem]">
+    <div className="grid grid-cols-[2.75rem_1fr] gap-x-3 sm:grid-cols-[3.75rem_1fr] sm:gap-x-5">
+      <span className="pt-[0.5em] text-right font-mono text-xs text-pencil tabular-nums">{clock(paragraph.start)}</span>
+      <p className="pr-1 font-serif text-[1.1875rem] leading-[1.75] text-pretty sm:text-[1.3125rem]">
         {paragraph.items.map((item) => (
           <Piece key={item.type === "word" ? `w${item.word.start}` : item.span.id} item={item} selected={selected} />
         ))}
@@ -89,15 +81,24 @@ const Block = memo(function Block({ paragraph, selected }: { paragraph: Paragrap
   });
 });
 
+/** Brings something into the open part of the page, and leaves the page alone if it is already there. */
+export function reveal(element: Element | null | undefined, smooth = true) {
+  if (!element) return;
+  const wide = window.matchMedia("(min-width: 64rem)").matches, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const box = element.getBoundingClientRect(), top = wide ? 220 : 150, bottom = window.innerHeight * (wide ? 0.82 : 0.42);
+  if (box.height > 0 && box.top >= top && box.bottom <= bottom) return;
+  element.scrollIntoView({ block: wide ? "center" : "start", behavior: smooth && !still ? "smooth" : "auto" });
+}
+
 interface Props {
+  root: RefObject<HTMLDivElement | null>;
   session: Pick<Session, "agreed" | "spans">;
   selected: string | null;
   player: Player;
   onSelect(id: string): void;
 }
 
-export function Galley({ session, selected, player, onSelect }: Props) {
-  const root = useRef<HTMLDivElement>(null);
+export function Galley({ root, session, selected, player, onSelect }: Props) {
   const blocks = useMemo(() => paragraphs(session), [session]);
 
   // The word being spoken is marked straight on the element. A render per word would be far too many.
@@ -122,17 +123,14 @@ export function Galley({ session, selected, player, onSelect }: Props) {
       stop();
       marked?.removeAttribute("data-now");
     };
-  }, [player, blocks]);
+  }, [root, player, blocks]);
 
-  const shown = useRef(selected);
+  const first = useRef(true);
   useEffect(() => {
-    if (shown.current === selected) return;
-    shown.current = selected;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // On a phone the queue covers the lower half, so the span goes to the top instead of the middle.
-    const wide = window.matchMedia("(min-width: 64rem)").matches;
-    root.current?.querySelector(`[data-span="${selected}"]`)?.scrollIntoView({ block: wide ? "center" : "start", behavior: still ? "auto" : "smooth" });
-  }, [selected]);
+    const smooth = !first.current;
+    first.current = false;
+    reveal(root.current?.querySelector(`[data-span="${selected}"]`), smooth);
+  }, [root, selected]);
 
   const open = (target: EventTarget) => {
     const hit = target instanceof HTMLElement ? target.closest<HTMLElement>("[data-t]") : null;
@@ -142,7 +140,7 @@ export function Galley({ session, selected, player, onSelect }: Props) {
 
   return (
     <div
-      ref={root} className="space-y-6" aria-label={review.galleyLabel} role="region"
+      ref={root} className="space-y-5 [&_[data-t]]:scroll-mt-40" aria-label={review.galleyLabel} role="region"
       onClick={(e: MouseEvent) => open(e.target)}
       onKeyDown={(e: KeyboardEvent) => {
         if (e.key === "Enter") open(e.target);

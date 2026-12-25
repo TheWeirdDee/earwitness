@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { demos, processing, review, upload } from "@/content/copy";
 import type { ApiError } from "@/lib/api";
-import { flush, isDemo, openDemo, save, type Loaded } from "@/lib/client/sessions";
-import type { Span } from "@/lib/types";
+import type { Saver, SaveState } from "@/lib/client/saver";
+import { fetchState, fileName, forgetDemo, isDemo, openDemo, openSaver, remember, SessionError, type Loaded } from "@/lib/client/sessions";
+import { progressOf } from "@/lib/session/progress";
+import type { Progress, Span } from "@/lib/types";
 import { Review } from "../review/Review";
+import { accent, outline, solid } from "../site/styles";
 import { drive, type Stage } from "./drive";
 import { Processing } from "./Processing";
 
@@ -23,12 +26,12 @@ export function sentenceFor(detail: ApiError): string {
 export function Stopped({ detail, onRetry }: { detail: ApiError; onRetry?: () => void }) {
   const final = ["gone", "too_long", "unreadable", "over_budget"].includes(detail.error);
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-24 sm:px-8 sm:py-36">
-      <h1 className="max-w-[24ch] text-4xl leading-tight font-medium tracking-tight text-balance">{sentenceFor(detail)}</h1>
+    <div className="wide py-24 sm:py-36" role="alert">
+      <h1 className="claim max-w-[24ch] text-[clamp(2.1rem,4.6vw,3.5rem)]">{sentenceFor(detail)}</h1>
       <div className="mt-8">
         {final || !onRetry
-          ? <Link href="/new" className="inline-flex min-h-11 items-center bg-ink px-5 text-paper hover:bg-ink/85">{review.startAgain}</Link>
-          : <button type="button" onClick={onRetry} className="min-h-11 bg-ink px-5 text-paper hover:bg-ink/85">{processing.tryAgain}</button>}
+          ? <Link href="/new" className={solid}>{review.startAgain}</Link>
+          : <button type="button" onClick={onRetry} className={solid}>{processing.tryAgain}</button>}
       </div>
     </div>
   );
@@ -54,30 +57,88 @@ export function SessionScreen({ id }: { id: string }) {
     };
   }, [id, run]);
 
-  if (stage.at === "ready") return <Ready id={id} loaded={stage.loaded} />;
+  if (stage.at === "ready") return <Ready key={run} id={id} loaded={stage.loaded} onRestart={again} />;
   if (stage.at === "stopped") return <Stopped detail={stage.detail} onRetry={again} />;
-  if (isDemo(id)) return <div className="min-h-svh" aria-busy />;
-  return <Processing stage={stage} onRetry={again} />;
+  if (isDemo(id) || stage.at === "opening") return <div className="app min-h-svh" aria-busy />;
+  return <Processing id={id} stage={stage} onRetry={again} />;
 }
 
-function Ready({ id, loaded }: { id: string; loaded: Loaded }) {
-  const [failed, setFailed] = useState(false);
-  const change = useCallback((spans: Span[]) => save(id, spans, (saved) => setFailed(!saved)), [id]);
+type Status = SaveState | "device" | "deviceFailed";
+
+function Ready({ id, loaded, onRestart }: { id: string; loaded: Loaded; onRestart(): void }) {
+  const demo = isDemo(id) ? id : null;
+  const [status, setStatus] = useState<Status>(demo ? "device" : "saved");
+  const [remote, setRemote] = useState<Progress | null>(null);
+  const [audioUrl, setAudioUrl] = useState(loaded.audioUrl);
+  const [place] = useState(() => {
+    const at = new URLSearchParams(window.location.search).get("at");
+    return at !== null && Number.isFinite(Number(at)) ? Number(at) : null;
+  });
+  const saver = useRef<Saver | null>(null);
+
   useEffect(() => {
-    const leave = () => void flush(id);
+    if (demo) return;
+    const mine = openSaver(id, loaded.session, { onState: setStatus, onRemote: setRemote });
+    saver.current = mine;
+    const leave = () => void mine.flush();
+    const hidden = () => {
+      if (document.visibilityState === "hidden") leave();
+    };
+    // The browser asks before closing only while something is still unsaved.
+    const closing = (event: BeforeUnloadEvent) => {
+      if (mine.pending()) event.preventDefault();
+    };
     window.addEventListener("pagehide", leave);
+    window.addEventListener("online", leave);
+    window.addEventListener("beforeunload", closing);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("pagehide", leave);
+      window.removeEventListener("online", leave);
+      window.removeEventListener("beforeunload", closing);
+      document.removeEventListener("visibilitychange", hidden);
       leave();
     };
-  }, [id]);
+  }, [id, demo, loaded.session]);
+
+  const change = useCallback((spans: Span[]) => {
+    const kept = remember(id, spans);
+    if (demo) setStatus(kept ? "device" : "deviceFailed");
+    else saver.current?.update(progressOf(spans));
+  }, [id, demo]);
+
+  /** The link to the audio runs out, so a fresh one is asked for. */
+  const reload = async () => {
+    if (demo) return setAudioUrl(`${loaded.audioUrl}?again=${Date.now()}`);
+    try {
+      const found = await fetchState(id);
+      if (found.state === "ready") setAudioUrl(found.loaded.audioUrl);
+    } catch (error) {
+      if (error instanceof SessionError && error.detail.error === "gone") setStatus("gone");
+    }
+  };
+
+  const bad = status === "failed" || status === "gone" || status === "deviceFailed";
   return (
     <Review
-      session={loaded.session} peaks={loaded.peaks} audioUrl={loaded.audioUrl} onChange={change} saveFailed={failed}
-      notice={isDemo(id) ? review.demo(demos[id].credit) : undefined}
-      exportAction={(primary) => (
-        <Link href={`/s/${id}/export`} className={`inline-flex min-h-11 shrink-0 items-center px-5 ${primary ? "bg-editor text-paper hover:bg-editor/90" : "border border-ink/40 hover:border-ink"}`}>{review.export}</Link>
+      session={loaded.session} peaks={loaded.peaks} audioUrl={audioUrl} title={demo ? demos[demo].title : fileName(id) ?? review.untitled}
+      startAt={place} remote={remote} onChange={change} onReloadAudio={() => void reload()}
+      status={(
+        <span role="status" className={`flex items-center gap-2 px-1 ${bad ? "text-correction" : "text-pencil"}`}>
+          {review.saving[status]}
+          {status === "failed" && <button type="button" onClick={() => void saver.current?.flush()} className="min-h-11 underline underline-offset-4">{review.retrySave}</button>}
+        </span>
       )}
+      notice={demo && (
+        <p>
+          {review.demo(demos[demo].credit)}{" "}
+          <button type="button" className="min-h-11 text-ink underline underline-offset-4" onClick={() => {
+            forgetDemo(demo);
+            onRestart();
+          }}>{review.startOver}</button>
+        </p>
+      )}
+      exportAction={(primary) => <Link href={`/s/${id}/export`} className={primary ? accent : outline}>{review.export}</Link>}
     />
   );
 }

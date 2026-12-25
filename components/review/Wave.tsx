@@ -6,8 +6,6 @@ import type { Span, SpeechSegment } from "@/lib/types";
 import { clock } from "@/lib/format";
 import type { Player } from "./usePlayer";
 
-const INK = "#1b1a17", RED = "#c8321e", BLUE = "#2b4c9b", GRAPHITE = "#8a857a";
-
 interface Props {
   peaks: Uint8Array;
   speech: readonly SpeechSegment[];
@@ -42,11 +40,13 @@ function draw(canvas: HTMLCanvasElement, width: number, top: number, props: Prop
   canvas.height = Math.round(height * ratio);
   c.scale(ratio, ratio);
   c.clearRect(0, 0, width, height);
+  const style = getComputedStyle(canvas), token = (name: string) => style.getPropertyValue(`--color-${name}`).trim();
+  const ink = token("ink"), red = token("correction"), blue = token("editor"), graphite = token("graphite");
   const x = (t: number) => ((t - from) / (to - from)) * width;
-  const flags = focus ? 0 : 14, middle = flags + (height - flags) / 2, room = (height - flags) / 2 - 2;
+  const flags = focus ? 0 : 12, middle = flags + (height - flags) / 2, room = (height - flags) / 2 - 2;
 
   // Silence is hatched over the whole strip first, then speech wipes its part clean.
-  c.strokeStyle = GRAPHITE;
+  c.strokeStyle = graphite;
   c.globalAlpha = 0.42;
   c.lineWidth = 0.8;
   c.beginPath();
@@ -71,7 +71,7 @@ function draw(canvas: HTMLCanvasElement, width: number, top: number, props: Prop
     const size = Math.max(0.6, Math.min(1, sum / (until - first) / top) * room), at = (start + end) / 2;
     const talking = speech.some((s) => s.start < end && s.end > start);
     const hit = focus ? spans.find((s) => s.id === selected && s.start < end && s.end > start) : undefined;
-    c.fillStyle = hit ? (hit.decision ? BLUE : RED) : talking ? INK : GRAPHITE;
+    c.fillStyle = hit ? (hit.decision ? blue : red) : talking ? ink : graphite;
     c.globalAlpha = focus && (at < focus.start || at > focus.end) ? 0.35 : 1;
     c.fillRect(px, middle - size, step - 0.8, size * 2);
   }
@@ -79,12 +79,12 @@ function draw(canvas: HTMLCanvasElement, width: number, top: number, props: Prop
   if (focus) return;
   for (const s of [...spans].sort((a, b) => Number(a.id === selected) - Number(b.id === selected))) {
     const on = s.id === selected, wide = Math.max(on ? 2 : 1, x(s.end) - x(s.start) - (on ? 0 : 0.5));
-    c.fillStyle = s.decision ? BLUE : RED;
+    c.fillStyle = s.decision ? blue : red;
     c.globalAlpha = on ? 1 : 0.75;
-    c.fillRect(x(s.start), on ? 0 : 4, wide, on ? 14 : 7);
+    c.fillRect(x(s.start), on ? 0 : 3, wide, on ? 12 : 6);
     if (on) {
-      c.globalAlpha = 0.22;
-      c.fillRect(x(s.start), 14, wide, height - 14);
+      c.globalAlpha = 0.2;
+      c.fillRect(x(s.start), 12, wide, height - 12);
     }
   }
 }
@@ -103,9 +103,10 @@ export function Wave(props: Props) {
     return () => observer.disconnect();
   }, []);
 
+  const { speech, spans, selected, focus } = props;
   useEffect(() => {
-    if (canvas.current) draw(canvas.current, width, top, props);
-  }, [props, top, width]);
+    if (canvas.current) draw(canvas.current, width, top, { peaks, speech, spans, from, to, height, label, selected, focus });
+  }, [peaks, speech, spans, from, to, height, label, selected, focus, top, width]);
 
   useEffect(() => {
     if (!player) return;

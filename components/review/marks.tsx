@@ -18,23 +18,3 @@ export function Caret({ className = "" }: { className?: string }) {
     </svg>
   );
 }
-
-/** The marginal query: a ringed question mark. */
-export function Query({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className={`h-5 w-5 ${className}`} {...stroke}>
-      <path d="M20.8 11.2 C21.3 16.5 17.3 21.2 12 21.2 C6.7 21.2 2.9 17 3 11.8 C3.1 6.6 7.3 2.7 12.4 2.9 C16.4 3 19.6 5.4 20.6 9" />
-      <path d="M9.3 9.3 C9.5 7.5 10.7 6.7 12.2 6.8 C13.9 6.9 14.9 8.1 14.6 9.6 C14.2 11.5 12 11.5 12 14" />
-      <path d="M12 17 L12 17.1" strokeWidth={2.4} />
-    </svg>
-  );
-}
-
-/** A tick, for a span the person has settled. */
-export function Settled({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className={`h-5 w-5 ${className}`} {...stroke}>
-      <path d="M4 13 C6 14.5 7.5 16.5 9 19 C11.5 12.5 15 8 20.5 4.5" />
-    </svg>
-  );
-}

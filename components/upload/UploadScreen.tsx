@@ -1,181 +1,220 @@
 "use client";
 
-import { ArrowRight, Microphone, UploadSimple } from "@phosphor-icons/react";
+import { ArrowRight, FileAudio, Microphone, UploadSimple } from "@phosphor-icons/react";
 import { upload as send } from "@vercel/blob/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { demos, upload } from "@/content/copy";
+import { upload } from "@/content/copy";
 import { MAX_BYTES, UPLOAD_TYPES, type Keep } from "@/lib/api";
 import { MAX_SECONDS } from "@/lib/audio/plan";
-import { DEMOS, newSessionId } from "@/lib/client/sessions";
+import { nameFile, newSessionId } from "@/lib/client/sessions";
 import { clock, spoken } from "@/lib/format";
-import { useRecorder } from "./useRecorder";
+import { saveFile } from "../export/ExportPanel";
+import { outline, solid } from "../site/styles";
+import { lengthOf } from "./length";
+import { useRecorder, type Ending } from "./useRecorder";
 
 const MB = 1024 * 1024, MULTIPART_FROM = 8 * MB;
 const extensionOf = (file: File) => file.name.split(".").at(-1)?.toLowerCase() ?? "";
 const mb = (bytes: number) => (bytes / MB).toFixed(1);
 
-/** The length, if this browser can tell. The server measures it again either way. */
-function lengthOf(file: File): Promise<number | null> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file), audio = new Audio();
-    const finish = (seconds: number | null) => {
-      window.clearTimeout(timer);
-      URL.revokeObjectURL(url);
-      resolve(seconds !== null && Number.isFinite(seconds) ? seconds : null);
-    };
-    const timer = window.setTimeout(() => finish(null), 4000);
-    audio.preload = "metadata";
-    audio.onloadedmetadata = () => finish(audio.duration);
-    audio.onerror = () => finish(null);
-    audio.src = url;
-  });
-}
+export interface Example { id: string; title: string; line: string; facts: string; wave: string }
+interface Chosen { file: File; seconds: number | null; recorded: boolean }
+interface Sending { percent: number; loaded: number }
 
-interface Sending { percent: number; loaded: number; total: number; control: AbortController }
+const card = "rounded-3xl border bg-sheet p-6 sm:p-9";
 
-export function UploadScreen() {
+export function UploadScreen({ examples }: { examples: Example[] }) {
   const router = useRouter();
   const [keep, setKeep] = useState<Keep>(1);
+  const [reading, setReading] = useState(false);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [allowed, setAllowed] = useState(false);
   const [sending, setSending] = useState<Sending | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const meter = useRef<HTMLDivElement>(null);
-  const recorder = useRecorder((level) => {
-    if (meter.current) meter.current.style.transform = `scaleX(${level})`;
-  });
+  /** Only the latest file counts. An older one still being read is dropped. */
+  const attempt = useRef(0);
   // Leaving the page mid-upload stops it. Moving on to the finished session doesn't, because nothing is in flight.
   const flight = useRef<AbortController | null>(null);
-  useEffect(() => () => flight.current?.abort(), []);
+  useEffect(() => () => {
+    attempt.current++;
+    flight.current?.abort();
+  }, []);
 
-  const start = async (file: File) => {
+  const pick = async (file: File, recorded = false) => {
+    if (flight.current) return;
+    const mine = ++attempt.current;
     setProblem(null);
-    const extension = extensionOf(file), type = UPLOAD_TYPES[extension];
-    if (!type) return setProblem(upload.wrongType);
+    setChosen(null);
+    if (!UPLOAD_TYPES[extensionOf(file)]) return setProblem(upload.wrongType);
     if (file.size > MAX_BYTES) return setProblem(upload.tooBig);
-    const seconds = await lengthOf(file);
+    setReading(true);
+    const length = await lengthOf(file);
+    if (mine !== attempt.current) return;
+    setReading(false);
+    // The server measures again either way. A file this browser can't open may still be fine there.
+    const seconds = length.state === "known" ? length.seconds : null;
     if (seconds !== null && seconds > MAX_SECONDS) return setProblem(upload.tooLong(spoken(seconds)));
+    setChosen({ file, seconds, recorded });
+  };
+  const recorder = useRecorder((level) => {
+    if (meter.current) meter.current.style.transform = `scaleX(${level})`;
+  }, (file: File | null, ending: Ending) => {
+    if (!file) return setProblem(upload.tooShort);
+    void pick(file, true).then(() => ending !== "stopped" && setProblem(upload.ended[ending]));
+  });
 
-    const id = newSessionId(), control = new AbortController();
+  const start = async () => {
+    if (!chosen || !allowed || flight.current) return;
+    const { file } = chosen, extension = extensionOf(file), id = newSessionId(), control = new AbortController();
     let percent = 0;
     flight.current = control;
-    setSending({ percent, loaded: 0, total: file.size, control });
+    setProblem(null);
+    setSending({ percent, loaded: 0 });
     try {
       await send(`s/${id}/original-${keep}d.${extension}`, file, {
-        access: "private", handleUploadUrl: "/api/upload", contentType: type, abortSignal: control.signal, multipart: file.size > MULTIPART_FROM,
+        access: "private", handleUploadUrl: "/api/upload", contentType: UPLOAD_TYPES[extension], abortSignal: control.signal, multipart: file.size > MULTIPART_FROM,
         onUploadProgress: (progress) => {
+          if (control.signal.aborted) return;
           percent = Math.floor(progress.percentage);
-          setSending({ percent, loaded: progress.loaded, total: progress.total, control });
+          setSending({ percent, loaded: progress.loaded });
         },
       });
+      if (control.signal.aborted) return;
       flight.current = null;
+      nameFile(id, file.name);
       router.push(`/s/${id}`);
     } catch {
+      flight.current = null;
       setSending(null);
-      if (control.signal.aborted) return;
-      setProblem(percent === 0 && await budgetSpent() ? upload.dailyLimit : upload.failed(percent));
+      if (!control.signal.aborted) setProblem(percent === 0 && await budgetSpent() ? upload.dailyLimit : upload.failed(percent));
     }
   };
 
-  const finish = async () => {
-    const file = await recorder.stop();
-    if (file) await start(file);
-    else setProblem(upload.tooShort);
-  };
-
+  const micProblem = { denied: upload.micDenied, unsupported: upload.noMic, broken: upload.noDevice, idle: null, asking: null, recording: null }[recorder.state];
   return (
-    <div className="mx-auto max-w-[80rem] px-4 pt-12 pb-24 sm:px-8 sm:pt-16">
-      <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">{upload.title}</h1>
-      <div className="mt-10 grid gap-x-20 gap-y-14 lg:grid-cols-[1fr_24rem]">
-        <section aria-labelledby="yours" className="lg:order-1">
+    <div className="wide pt-12 pb-24 sm:pt-16">
+      <h1 className="claim text-[clamp(2.5rem,6vw,4.5rem)]">{upload.title}</h1>
+      <div className="mt-10 grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section aria-labelledby="yours">
           <h2 id="yours" className="sr-only">{upload.yoursTitle}</h2>
-          {sending ? (
-            <div className="border border-ink/40 bg-sheet p-6 sm:p-10">
-              <p className="text-2xl">{upload.uploading}</p>
-              <div role="progressbar" aria-label={upload.uploading} aria-valuenow={sending.percent} className="mt-6 h-3 border border-ink/40">
+          {sending && chosen ? (
+            <div className={`${card} border-ink/20`}>
+              <p className="text-2xl font-medium tracking-[-0.02em]">{upload.uploading}</p>
+              <p className="mt-1 truncate text-pencil">{chosen.file.name}</p>
+              <div role="progressbar" aria-label={upload.uploading} aria-valuemin={0} aria-valuemax={100} aria-valuenow={sending.percent} className="mt-7 h-2.5 overflow-hidden rounded-full bg-ink/10">
                 <div className="h-full origin-left bg-ink transition-transform" style={{ transform: `scaleX(${sending.percent / 100})` }} />
               </div>
-              <div className="mt-3 flex items-center justify-between text-sm tabular-nums">
-                <span className="tabular-nums">{upload.progress(sending.percent, mb(sending.loaded), mb(sending.total))}</span>
-                <button type="button" onClick={() => sending.control.abort()} className="min-h-11 px-2 underline underline-offset-4">{upload.cancel}</button>
+              <div className="mt-3 flex items-center justify-between gap-4 text-[0.95rem] tabular-nums">
+                <span>{upload.progress(sending.percent, mb(sending.loaded), mb(chosen.file.size))}</span>
+                <button type="button" onClick={() => flight.current?.abort()} className={outline}>{upload.cancel}</button>
               </div>
+              <p className="mt-4 text-[0.95rem] text-pencil">{upload.uploadingLine}</p>
             </div>
           ) : recorder.state === "recording" ? (
-            <div className="border border-correction bg-sheet p-6 sm:p-10">
+            <div className={`${card} border-correction`}>
               <div className="flex items-baseline justify-between">
-                <p className="text-2xl text-correction">{upload.recording}</p>
+                <p className="text-2xl font-medium tracking-[-0.02em] text-correction">{upload.recording}</p>
                 <span role="timer" className="font-mono text-2xl tabular-nums">{clock(recorder.seconds)}</span>
               </div>
-              <div aria-label={upload.level} role="img" className="mt-6 h-3 overflow-hidden border border-ink/40 hatch">
+              <div aria-label={upload.level} role="img" className="mt-7 h-2.5 overflow-hidden rounded-full bg-ink/10">
                 <div ref={meter} className="h-full origin-left scale-x-0 bg-correction" />
               </div>
-              <div className="mt-6 flex flex-wrap gap-4">
-                <button type="button" onClick={() => void finish()} className="min-h-12 bg-correction px-6 text-lg text-paper hover:bg-correction/90">{upload.stop}</button>
-                <button type="button" onClick={() => void recorder.stop()} className="min-h-12 px-3 underline underline-offset-4">{upload.discard}</button>
+              <div className="mt-7 flex flex-wrap gap-2">
+                <button type="button" onClick={recorder.stop} className="min-h-12 rounded-xl bg-correction px-6 text-lg font-medium text-paper hover:bg-correction/90">{upload.stop}</button>
+                <button type="button" onClick={recorder.discard} className={outline}>{upload.discard}</button>
               </div>
             </div>
-          ) : (
-            <>
-              <label
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setOver(true);
-                }}
-                onDragLeave={() => setOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setOver(false);
-                  const file = e.dataTransfer.files[0];
-                  if (file) void start(file);
-                }}
-                className={`grid min-h-64 place-content-center justify-items-center gap-3 border border-dashed p-6 text-center has-focus-visible:outline-2 has-focus-visible:outline-editor ${over ? "border-editor bg-editor/8" : "border-ink/50 bg-sheet hover:border-ink"}`}
-              >
-                <UploadSimple size={32} aria-hidden />
-                <span className="text-2xl text-balance">{upload.drop}</span>
-                <span className="max-w-[44ch] text-pencil text-balance">{upload.formats}</span>
-                <input type="file" accept={Object.keys(UPLOAD_TYPES).map((x) => `.${x}`).join(",") + ",audio/*"} className="sr-only" onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void start(file);
-                }} />
+          ) : chosen ? (
+            <div className={`${card} border-ink/20`}>
+              <div className="flex items-start gap-4">
+                <FileAudio size={34} weight="light" aria-hidden className="mt-0.5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xl font-medium">{chosen.file.name}</p>
+                  <p className="text-pencil tabular-nums">{upload.facts(chosen.seconds === null ? null : spoken(chosen.seconds), mb(chosen.file.size))}</p>
+                  {chosen.recorded && <button type="button" onClick={() => saveFile(chosen.file, chosen.file.name)} className="min-h-11 underline underline-offset-4">{upload.saveRecording}</button>}
+                </div>
+                <button type="button" onClick={() => {
+                  setChosen(null);
+                  setProblem(null);
+                }} className="min-h-11 shrink-0 text-pencil underline underline-offset-4 hover:text-ink">{upload.another}</button>
+              </div>
+
+              <div className="mt-7 border-t border-ink/12 pt-6">
+                <h3 className="font-medium">{upload.whereTitle}</h3>
+                <ul className="mt-2 space-y-2 text-[0.95rem] text-pencil">
+                  {upload.where.map((line) => <li key={line}>{line}</li>)}
+                </ul>
+                <Link href="/privacy" target="_blank" className="mt-1 inline-flex min-h-11 items-center text-[0.95rem] underline underline-offset-4">{upload.readMore}</Link>
+              </div>
+
+              <fieldset className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+                <legend className="float-left mr-5 font-medium">{upload.keepTitle}</legend>
+                {([[1, upload.keep.day], [7, upload.keep.week]] as const).map(([days, name]) => (
+                  <label key={days} className="flex min-h-11 items-center gap-2.5">
+                    <input type="radio" name="keep" checked={keep === days} onChange={() => setKeep(days)} className="size-5 accent-editor" /> {name}
+                  </label>
+                ))}
+              </fieldset>
+              <label className="mt-3 flex min-h-11 items-center gap-3">
+                <input type="checkbox" checked={allowed} onChange={(e) => setAllowed(e.target.checked)} className="size-5 shrink-0 accent-editor" /> {upload.permission}
               </label>
-              <button type="button" onClick={() => {
-                setProblem(null);
-                void recorder.start();
-              }} className="mt-4 flex min-h-14 w-full items-center justify-center gap-3 bg-ink text-xl text-paper hover:bg-ink/85">
-                <Microphone size={24} aria-hidden /> {upload.record}
-              </button>
-            </>
+              <button type="button" disabled={!allowed} onClick={() => void start()} className={`${solid} mt-4 min-h-13 w-full text-lg sm:w-auto sm:px-9`}>{upload.start} <ArrowRight size={20} aria-hidden /></button>
+            </div>
+          ) : (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setOver(true);
+              }}
+              onDragLeave={() => setOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setOver(false);
+                const file = e.dataTransfer.files[0];
+                if (file) void pick(file);
+              }}
+              className={`grid min-h-80 place-content-center justify-items-center rounded-3xl border border-dashed px-6 py-12 text-center transition-colors ${over ? "border-editor bg-editor/8" : "border-ink/35 bg-sheet"}`}
+            >
+              <UploadSimple size={34} weight="light" aria-hidden />
+              <p className="mt-3 text-[1.65rem] leading-tight font-medium tracking-[-0.02em] text-balance" role="status">{reading ? upload.reading : upload.drop}</p>
+              <p className="mt-2 max-w-[42ch] text-pencil text-balance">{upload.formats}</p>
+              <div className="mt-7 flex flex-wrap justify-center gap-2.5">
+                <label className={`${solid} min-h-12 px-6 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-editor`}>
+                  {upload.choose}
+                  <input type="file" accept={Object.keys(UPLOAD_TYPES).map((x) => `.${x}`).join(",") + ",audio/*"} className="sr-only" onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void pick(file);
+                  }} />
+                </label>
+                <button type="button" disabled={recorder.state === "asking" || reading} onClick={() => {
+                  setProblem(null);
+                  void recorder.start();
+                }} className={`${outline} min-h-12 px-6`}>
+                  <Microphone size={20} aria-hidden /> {recorder.state === "asking" ? upload.asking : upload.record}
+                </button>
+              </div>
+            </div>
           )}
           <div aria-live="assertive">
-            {(problem ?? (recorder.state === "denied" ? upload.micDenied : recorder.state === "unsupported" ? upload.noMic : null)) && (
-              <p className="mt-4 text-lg text-correction">{problem ?? (recorder.state === "denied" ? upload.micDenied : upload.noMic)}</p>
-            )}
+            {(problem ?? micProblem) && <p className="mt-4 rounded-xl bg-correction/9 px-4 py-3 text-correction">{problem ?? micProblem}</p>}
           </div>
-          <fieldset disabled={sending !== null} className="mt-8">
-            <legend className="mb-2 text-pencil">{upload.keepTitle}</legend>
-            <div className="flex gap-6">
-              {([[1, upload.keep.day], [7, upload.keep.week]] as const).map(([days, name]) => (
-                <label key={days} className="flex min-h-11 items-center gap-2.5">
-                  <input type="radio" name="keep" checked={keep === days} onChange={() => setKeep(days)} className="size-5 accent-editor" /> {name}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <p className="mt-4 max-w-[60ch] text-pencil">
-            {upload.deletion} <Link href="/privacy" className="text-ink underline underline-offset-4">{upload.readMore}</Link>
-          </p>
         </section>
 
-        <section aria-labelledby="examples" className="lg:order-2">
-          <h2 id="examples" className="text-xl font-medium">{upload.examplesTitle}</h2>
-          <ul className="mt-3 border-t border-ink/25">
-            {DEMOS.map((id) => (
-              <li key={id} className="border-b border-ink/25">
-                <Link href={`/s/${id}`} className="group flex items-center justify-between gap-4 py-4 hover:text-editor">
-                  <span><span className="block text-lg leading-snug font-medium">{demos[id].title}</span><span className="text-pencil">{demos[id].line}</span></span>
-                  <ArrowRight size={20} aria-hidden className="shrink-0 transition-transform group-hover:translate-x-1" />
+        <section aria-labelledby="examples">
+          <h2 id="examples" className="text-2xl font-medium tracking-[-0.02em]">{upload.examplesTitle}</h2>
+          <p className="mt-1 text-pencil">{upload.examplesLine}</p>
+          <ul className="mt-5 space-y-3">
+            {examples.map((x) => (
+              <li key={x.id}>
+                <Link href={`/s/${x.id}`} className="group block rounded-2xl border border-ink/15 bg-sheet p-5 transition-colors hover:border-ink/60">
+                  <span className="flex items-center justify-between gap-4 text-lg leading-snug font-medium">{x.title}<ArrowRight size={20} aria-hidden className="shrink-0 transition-transform group-hover:translate-x-1" /></span>
+                  <svg viewBox="0 0 400 36" preserveAspectRatio="none" aria-hidden className="my-3 h-8 w-full text-ink/70"><path d={x.wave} stroke="currentColor" strokeWidth={1.6} vectorEffect="non-scaling-stroke" /></svg>
+                  <span className="block text-[0.95rem] text-pencil">{x.line} {x.facts}</span>
                 </Link>
               </li>
             ))}
