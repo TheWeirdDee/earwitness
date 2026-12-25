@@ -93,7 +93,34 @@ describe("preparing an upload", () => {
     await prepare(asked, at);
     upload(tone);
     await prepare(asked, at);
+    await listen(asked, first);
+    await finalize(asked, at);
     expect(names()).not.toContain("original-1d-xyz.wav");
+  });
+  it("keeps the session when a second server asks at the worst moment", async () => {
+    vi.resetModules();
+    const { POST: elsewhere } = await import("@/app/api/sessions/[id]/prepare/route");
+    upload(tone);
+    // The manifest has just been written, and the server that wrote it hasn't looked for the upload yet.
+    const { head } = store;
+    let asks = 0;
+    store.head = async (path: string) => {
+      if (path === original && ++asks === 1) expect((await elsewhere(asked, at)).status).toBe(200);
+      return head(path);
+    };
+    const answer = await prepare(asked, at);
+    store.head = head;
+    expect([asks, answer.status]).toEqual([1, 200]);
+    expect(names()).toEqual(["audio.pcm", "manifest.json", "playback.m4a"]);
+  });
+  it("ends with one whole session and one charge when two servers prepare at once", async () => {
+    vi.resetModules();
+    const { POST: elsewhere } = await import("@/app/api/sessions/[id]/prepare/route");
+    upload(tone);
+    const answers = await Promise.all([prepare(asked, at), elsewhere(asked, at)]);
+    expect(answers.map((a) => a.status)).toEqual([200, 200]);
+    expect(names()).toEqual(["audio.pcm", "manifest.json", "playback.m4a"]);
+    expect(minutes()).toBeCloseTo(2 / 60, 2);
   });
   it("gives the minutes back when storing fails, so another try can work", async () => {
     upload(tone);

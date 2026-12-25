@@ -3,7 +3,7 @@ import { stitch, type Chunk } from "@/lib/align/stitch";
 import { once } from "@/lib/server/once";
 import { fail, failWith, ok } from "@/lib/server/respond";
 import { chunkSchema } from "@/lib/server/schema";
-import { create, deleteSession, exists, openSession, paths, readJson, wasDeleted } from "@/lib/server/store";
+import { create, deleteSession, exists, findOriginal, openSession, paths, readJson, wasDeleted } from "@/lib/server/store";
 import { buildSpans } from "@/lib/session/build";
 import { labelSpans } from "@/lib/session/label";
 import { RECOGNISERS } from "@/lib/session/names";
@@ -42,7 +42,9 @@ async function compare(id: string): Promise<Response> {
       await deleteSession(id);
       return fail({ error: "gone" });
     }
-    await del(used);
+    // The upload is normally gone by now. This catches one left by a server that stopped halfway through preparing.
+    const left = await findOriginal(id);
+    await del(left ? [...used, left] : used);
     return ok({ ready: true });
   } catch (error) {
     return failWith(error);

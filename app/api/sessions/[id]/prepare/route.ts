@@ -12,7 +12,7 @@ import { giveBack, takeMinutes } from "@/lib/server/budget";
 import { once } from "@/lib/server/once";
 import { fail, failWith, ok } from "@/lib/server/respond";
 import { SESSION_ID, type Manifest } from "@/lib/server/schema";
-import { create, deleteSession, exists, findOriginal, paths } from "@/lib/server/store";
+import { create, deleteSession, exists, findOriginal, openSession, paths } from "@/lib/server/store";
 
 export const maxDuration = 300;
 
@@ -30,9 +30,11 @@ async function prepare(id: string): Promise<Response> {
   let counted = 0;
   try {
     const original = await findOriginal(id);
-    if (await exists(paths.manifest(id))) {
-      // An earlier try got this far and stopped before it deleted the upload.
-      if (original) await del(original);
+    const ready = await openSession(id);
+    if (ready.state === "gone") return fail({ error: "gone" });
+    if (ready.state === "ok") {
+      // Another server may be a moment away from checking that the upload is still there, and would take its absence
+      // for a deleted session. So whoever wrote the manifest deletes the upload, and comparing clears up after a crash.
       return ok({ prepared: true });
     }
     const blob = original ? await get(original, { access: "private" }) : null;
