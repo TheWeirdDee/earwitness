@@ -145,6 +145,15 @@ test("the steps on the home page never lie over the section after them", async (
   }
 });
 
+test("a recording that was cut off says so", async ({ page }) => {
+  const { session, peaks } = JSON.parse(await readFile("public/demo/pause/session.json", "utf8")) as { session: object; peaks: string };
+  await page.route("**/api/sessions/0123456789abcdef0123456789abcdef", (route) => route.fulfill({
+    json: { state: "ready", session: { ...session, source: "cloud", fileSeconds: 120 }, peaks, audioUrl: "/demo/pause/audio.m4a" },
+  }));
+  await page.goto("/s/0123456789abcdef0123456789abcdef");
+  await expect(page.getByRole("note")).toContainText("This file says it is 2 min 00 s long, but only 35 s could be read.");
+});
+
 test("an hour with 648 flags opens, and 40:00 is found", async ({ page }) => {
   await open(page, "demo-long");
   await expect(reviewed(page)).toHaveText(/^0 of 648/);

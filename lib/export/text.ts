@@ -16,7 +16,7 @@ export function methodNote(session: Session): string {
   const c = countSession(session);
   return exporting.note({
     a: session.recognisers.a, b: session.recognisers.b, vad: session.recognisers.vad,
-    spans: c.spans, flagged: spoken(c.flaggedSeconds), total: spoken(c.totalSeconds), relistened: spoken(c.listenedSeconds),
+    spans: c.spans, flagged: spoken(c.flaggedSeconds), total: spoken(c.totalSeconds), file: session.fileSeconds === undefined ? null : spoken(session.fileSeconds), relistened: spoken(c.listenedSeconds),
     corrected: c.corrected, confirmed: c.confirmed, removed: c.removed,
     unplayed: c.unplayed, unsettled: c.unsettled,
   });

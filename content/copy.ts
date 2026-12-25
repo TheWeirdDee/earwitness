@@ -233,7 +233,7 @@ export const processing = {
   tryAgain: "Try again",
   stopped: "This stopped partway. Nothing finished is lost.",
   tooLong: "This file is longer than 90 minutes. Split it, or use local mode. It has been deleted.",
-  unreadable: "That isn't an audio file we can read. It has been deleted.",
+  unreadable: "We can't read this file. It isn't audio, or it's damaged. It has been deleted.",
   down: (id: "A" | "B") =>
     `${id === "A" ? "Whisper" : "Nova-3"} isn't answering. Nothing is compared until both models have listened.`,
 } as const;
@@ -241,6 +241,7 @@ export const processing = {
 export const review = {
   pageTitle: "Review",
   untitled: "Your recording",
+  cut: (file: string, heard: string) => `This file says it is ${file} long, but only ${heard} could be read. It may be cut off or damaged, so check it against your original.`,
   kinds: {
     disputed: "The models disagree",
     no_speech: "Words, but no speech",
@@ -332,6 +333,7 @@ export interface NoteCounts {
   spans: number;
   flagged: string;
   total: string;
+  file: string | null;
   relistened: string;
   corrected: number;
   confirmed: number;
@@ -388,6 +390,7 @@ export const exporting = {
   note: (c: NoteCounts) =>
     `Two speech recognisers (${c.a} and ${c.b}) transcribed this recording independently. ` +
     `Earwitness aligned their words by time and used a voice-activity detector (${c.vad}) to find passages with no speech. ` +
+    (c.file === null ? "" : `The file gave its length as ${c.file}, but only ${c.total} could be read. `) +
     `${count(c.spans, "span")} covering ${c.flagged} of ${c.total} ${c.spans === 1 ? "was" : "were"} flagged. ` +
     `The researcher played back ${c.relistened} of audio, corrected ${count(c.corrected, "span")}, confirmed ${c.confirmed} and ` +
     `removed ${count(c.removed, "passage")} transcribed over silence. ` +

@@ -4,6 +4,9 @@ export const PART_SECONDS = 300;
 export const OVERLAP_SECONDS = 10;
 export const MAX_SECONDS = 90 * 60;
 
+/** Two lengths of one recording differ by a frame or two, never by seconds. */
+export const sameLength = (heard: number, expected: number) => Math.abs(heard - expected) <= Math.max(2, expected * 0.01);
+
 export interface Part { index: number; start: number; seconds: number }
 
 /** Parts of 300 seconds plus 10 of overlap. A tail shorter than the overlap is already covered. */

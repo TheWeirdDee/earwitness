@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { fingerprint, parseLocalFile, sameLength } from "@/components/local/LocalScreen";
+import { fingerprint, parseLocalFile } from "@/components/local/LocalScreen";
+import { sameLength } from "@/lib/audio/plan";
 import { findPhrase, readTime } from "@/components/review/Find";
 import { playedBetween } from "@/components/review/usePlayer";
 import { queueOf, reduce, startReview, type ReviewAction, type ReviewState } from "@/components/review/useReview";

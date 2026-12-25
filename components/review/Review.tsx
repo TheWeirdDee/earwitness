@@ -183,6 +183,10 @@ export function Review({ session, peaks, audioUrl, title, startAt = null, remote
       </Bar>
       <div className="px-4 text-sm empty:hidden sm:hidden">{status}</div>
 
+      {session.fileSeconds !== undefined && (
+        <p role="note" className="border-b border-ink/12 bg-correction/8 px-4 py-2.5 text-correction sm:px-5">{review.cut(spoken(session.fileSeconds), spoken(session.durationSeconds))}</p>
+      )}
+
       {player.trouble && (
         <p role="alert" className="flex flex-wrap items-center gap-x-4 border-b border-ink/12 bg-correction/8 px-4 py-1 text-correction sm:px-5">
           {player.trouble === "blocked" ? review.blocked : review.audioFailed}

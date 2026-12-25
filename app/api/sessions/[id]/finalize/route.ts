@@ -34,7 +34,7 @@ async function compare(id: string): Promise<Response> {
     const { a, b, speech } = stitch(complete);
     const { agreed, spans } = buildSpans(a, b, speech);
     await create(paths.session(id), {
-      id, source: "cloud", durationSeconds: manifest.durationSeconds, recognisers: RECOGNISERS, speech, agreed,
+      id, source: "cloud", durationSeconds: manifest.durationSeconds, fileSeconds: manifest.fileSeconds, recognisers: RECOGNISERS, speech, agreed,
       spans: await labelSpans(spans, agreed, process.env.GROQ_API_KEY),
       expiresAt: manifest.expiresAt, createdAt: manifest.createdAt,
     } satisfies Session);

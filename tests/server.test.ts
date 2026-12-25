@@ -1,8 +1,11 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import ffmpegPath from "ffmpeg-static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asWav, convert, UnreadableAudio } from "@/lib/audio/prepare";
+import { methodNote } from "@/lib/export/text";
 import type { Session } from "@/lib/types";
 
 /** A stand-in for the file store, with the same rules about overwriting. It costs nothing to break. */
@@ -64,6 +67,14 @@ const upload = (data: Uint8Array) => store.files.set(original, { data: Buffer.fr
 /** Two seconds of a quiet tone. */
 const tone = asWav(new Uint8Array(new Int16Array(32000).map((_, i) => Math.round(900 * Math.sin(i / 9))).buffer));
 const calls = { deepgram: 0 };
+/** A minute of sound as an M4A with its index first, so it still opens, and still says one minute, when the rest is damaged. */
+async function minuteOfSound(): Promise<Buffer> {
+  const folder = await mkdtemp(path.join(tmpdir(), "earwitness-test-")), file = path.join(folder, "minute.m4a");
+  execFileSync(ffmpegPath ?? "ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anoisesrc=d=60:a=0.1:r=16000:seed=7", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", file]);
+  const bytes = await readFile(file);
+  await rm(folder, { recursive: true });
+  return bytes;
+}
 
 beforeEach(() => {
   store.files.clear();
@@ -157,6 +168,36 @@ describe("preparing an upload", () => {
     expect(await failure(good)).toBeInstanceOf(Error);
     expect(await failure(bad)).toBeInstanceOf(UnreadableAudio);
     await rm(folder, { recursive: true });
+  });
+  it.each([["a minute of noise", minuteOfSound], ["the phone interview", () => readFile("public/demo/phone/audio.m4a")]])("never takes damage inside %s for a fault of ours", async (_, sound) => {
+    const file = await sound();
+    let seed = 1;
+    for (let i = Math.floor(file.length / 4); i < file.length; i++) file[i] = (seed = (seed * 48_271) % 2_147_483_647) & 255;
+    upload(file);
+    const answer = await prepare(asked, at);
+    // Versions of ffmpeg differ in how much damage they put up with. Refused and deleted, or kept with its missing part known.
+    if (answer.status === 422) return expect(names()).toEqual([]);
+    expect(answer.status).toBe(200);
+    const { durationSeconds, fileSeconds } = JSON.parse(store.files.get(`s/${id}/manifest.json`)?.data.toString() ?? "{}") as { durationSeconds: number; fileSeconds?: number };
+    expect(fileSeconds).toBeGreaterThan(durationSeconds * 2);
+  });
+  it("says so when a file was cut off, and says nothing about a whole one", async () => {
+    const file = await minuteOfSound(), session = async () => {
+      await prepare(asked, at);
+      await listen(asked, first);
+      await finalize(asked, at);
+      return ((await (await read(asked, at)).json()) as { session: Session }).session;
+    };
+    upload(file.subarray(0, Math.floor(file.length * 0.6)));
+    const cut = await session();
+    expect(cut.fileSeconds).toBeCloseTo(60, 0);
+    expect(cut.durationSeconds).toBeLessThan(40);
+    expect(methodNote(cut)).toContain("The file gave its length as 1 min");
+    store.files.clear();
+    upload(file);
+    const whole = await session();
+    expect([Math.round(whole.durationSeconds), whole.fileSeconds]).toEqual([60, undefined]);
+    expect(methodNote(whole)).not.toContain("gave its length");
   });
   it("brings nothing back if the session is deleted while it works", async () => {
     upload(tone);

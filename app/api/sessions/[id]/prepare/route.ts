@@ -5,7 +5,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { del, get, put } from "@vercel/blob";
-import { MAX_SECONDS, planParts } from "@/lib/audio/plan";
+import { MAX_SECONDS, planParts, sameLength } from "@/lib/audio/plan";
 import { peaksFromPcm } from "@/lib/audio/peaks";
 import { convert, pcmSeconds, UnreadableAudio } from "@/lib/audio/prepare";
 import { giveBack, takeMinutes } from "@/lib/server/budget";
@@ -47,8 +47,9 @@ async function prepare(id: string): Promise<Response> {
       await deleteSession(id);
       return fail({ error });
     };
+    let given: number | null;
     try {
-      await convert(input, pcm, playback);
+      given = await convert(input, pcm, playback);
     } catch (error) {
       if (error instanceof UnreadableAudio) return await refuse("unreadable");
       throw error;
@@ -68,7 +69,7 @@ async function prepare(id: string): Promise<Response> {
     const days = /\/original-7d/.test(original) ? 7 : 1, now = Date.now();
     const first = await create(paths.manifest(id), {
       id, createdAt: new Date(now).toISOString(), expiresAt: new Date(now + days * 86_400_000).toISOString(),
-      durationSeconds: seconds, parts: planParts(seconds), peaks: Buffer.from(peaks).toString("base64"),
+      durationSeconds: seconds, ...(given !== null && given > seconds && !sameLength(seconds, given) ? { fileSeconds: given } : {}), parts: planParts(seconds), peaks: Buffer.from(peaks).toString("base64"),
       prepareSeconds: Math.round((performance.now() - began) / 1000),
     } satisfies Manifest);
     if (!first) {

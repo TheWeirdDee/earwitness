@@ -3,6 +3,7 @@
 import { FileAudio, FileText, type Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { footer, local, review } from "@/content/copy";
+import { sameLength } from "@/lib/audio/plan";
 import { baseName, saveFile } from "@/lib/client/files";
 import { decodePeaks, type Loaded } from "@/lib/client/sessions";
 import { spoken } from "@/lib/format";
@@ -33,9 +34,6 @@ export function parseLocalFile(text: string): LocalFile | null {
     return null;
   }
 }
-
-/** Two lengths of one recording differ by a frame or two, never by seconds. */
-export const sameLength = (heard: number, expected: number) => Math.abs(heard - expected) <= Math.max(2, expected * 0.01);
 
 /** Worked out in this browser. Null where the browser can't do it. */
 export async function fingerprint(file: Blob): Promise<string | null> {
