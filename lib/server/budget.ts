@@ -1,5 +1,6 @@
-import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import { BlobError, BlobPreconditionFailedError, get } from "@vercel/blob";
 import { z } from "zod";
+import { exists, writeIfUnchanged } from "./store";
 
 /** Each upload costs about a dozen writes, and the free plan has 2,000 a month. */
 const DEFAULT_MINUTES = 300, UPLOADS = 60;
@@ -23,22 +24,23 @@ export async function hasBudget(): Promise<boolean> {
   return minutes < limit() && uploads < UPLOADS;
 }
 
-/** Changes today's totals, or says no when they would go over. A clash with another request is tried again. */
+/**
+ * Changes today's totals, or says no when they would go over. A clash with another request is tried again.
+ * Any other fault is thrown: a store that can't be reached is not a full day, and "no" deletes the upload.
+ */
 async function spend(minutes: number, uploads: number): Promise<boolean> {
   for (let attempt = 0; attempt < 6; attempt++) {
     const now = await used(), next: Used = { minutes: Math.max(0, now.minutes + minutes), uploads: now.uploads + uploads };
     if ((minutes > 0 && next.minutes > limit()) || (uploads > 0 && next.uploads > UPLOADS)) return false;
     try {
-      await put(today(), JSON.stringify(next), {
-        access: "private", contentType: "application/json", addRandomSuffix: false,
-        ...(now.etag ? { allowOverwrite: true, ifMatch: now.etag } : { allowOverwrite: false }),
-      });
+      await writeIfUnchanged(today(), next, now.etag);
       return true;
     } catch (error) {
-      if (now.etag && !(error instanceof BlobPreconditionFailedError)) throw error;
+      const clash = now.etag ? error instanceof BlobPreconditionFailedError : error instanceof BlobError && (await exists(today()));
+      if (!clash) throw error;
     }
   }
-  return false;
+  throw new Error("Too many requests changed today's total at once");
 }
 
 export const takeMinutes = (minutes: number) => spend(minutes, 0);

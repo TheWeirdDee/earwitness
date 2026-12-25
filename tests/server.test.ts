@@ -1,5 +1,8 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { asWav } from "@/lib/audio/prepare";
+import { asWav, convert, UnreadableAudio } from "@/lib/audio/prepare";
 import type { Session } from "@/lib/types";
 
 /** A stand-in for the file store, with the same rules about overwriting. It costs nothing to break. */
@@ -129,6 +132,31 @@ describe("preparing an upload", () => {
     expect(minutes()).toBe(0);
     store.hooks.beforePut = null;
     expect((await prepare(asked, at)).status).toBe(200);
+  });
+  it("keeps the upload when the day's total can't be written, because that is not a full day", async () => {
+    upload(tone);
+    store.hooks.beforePut = (path) => { if (path.startsWith("budget/")) throw new store.BlobError("the store is down"); };
+    const answer = await prepare(asked, at);
+    expect([answer.status, await answer.json()]).toEqual([500, { error: "failed" }]);
+    expect(names()).toEqual(["original-1d-xyz.wav"]);
+    store.hooks.beforePut = null;
+    expect((await prepare(asked, at)).status).toBe(200);
+  });
+  it("turns an upload away, and deletes it, only when the day really is full", async () => {
+    upload(tone);
+    store.files.set(`budget/${new Date().toISOString().slice(0, 10)}.json`, { data: Buffer.from(JSON.stringify({ minutes: 300, uploads: 9 })), etag: "b" });
+    const answer = await prepare(asked, at);
+    expect([answer.status, await answer.json()]).toEqual([429, { error: "over_budget" }]);
+    expect(names()).toEqual([]);
+  });
+  it("tells a full disk from a file that isn't audio", async () => {
+    const folder = await mkdtemp(path.join(tmpdir(), "earwitness-test-")), good = path.join(folder, "good"), bad = path.join(folder, "bad"), nowhere = path.join(folder, "missing", "out");
+    await Promise.all([writeFile(good, tone), writeFile(bad, "not audio at all")]);
+    const failure = (input: string) => convert(input, nowhere, nowhere).then(() => null, (error: unknown) => error);
+    expect(await failure(good)).not.toBeInstanceOf(UnreadableAudio);
+    expect(await failure(good)).toBeInstanceOf(Error);
+    expect(await failure(bad)).toBeInstanceOf(UnreadableAudio);
+    await rm(folder, { recursive: true });
   });
   it("brings nothing back if the session is deleted while it works", async () => {
     upload(tone);
