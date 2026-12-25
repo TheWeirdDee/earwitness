@@ -1,10 +1,10 @@
 # Earwitness
 
-**Two models listen. You check what they disagree on.**
+**Catch transcription mistakes before you quote them.** Two speech models transcribe the same interview. Earwitness flags disagreements and words over silence, so you can listen and decide.
 
-**[Open the site](https://earwitness-three.vercel.app)** · [Open a real interview](https://earwitness-three.vercel.app/s/demo-phone?at=205) · [See the evidence](https://earwitness-three.vercel.app/evidence)
+**[Open the site](https://earwitness-three.vercel.app)** · [Hear a real disagreement](https://earwitness-three.vercel.app/s/demo-phone?at=205) · [Hear an invented sentence](https://earwitness-three.vercel.app/s/demo-pause) · [Evidence](https://earwitness-three.vercel.app/evidence) ([raw data](public/evidence/results.json)) · [How it works](https://earwitness-three.vercel.app/docs)
 
-No sign-up. Built for SLAY HACKS 2026 with Claude Code.
+No sign-up and no key needed for the examples. Built for SLAY HACKS 2026 with Claude Code.
 
 [![The review screen. Whisper heard "shoes have" and Nova-3 heard "fuel".](public/shots/review.png)](https://earwitness-three.vercel.app/s/demo-phone?at=205)
 
@@ -12,24 +12,34 @@ No sign-up. Built for SLAY HACKS 2026 with Claude Code.
 
 Students and researchers transcribe their interviews with AI. The transcript looks finished, but some words are wrong and nothing shows which ones. Sometimes a model writes a sentence nobody said. So people listen to the whole hour again.
 
-Earwitness gives the recording to two different speech models and compares what they wrote. Where they agree, you read. Where they disagree, or where a model wrote words over silence, it plays you those seconds and you decide.
+Earwitness gives the recording to two different speech models and compares what they wrote. Where they disagree, or where a model wrote words over silence, it plays you those seconds and you decide. Agreement is not proof: when both models make the same mistake, nothing is flagged.
 
 In the example above, one model heard "the prices of **shoes have** skyrocketed" and the other heard "the prices of **fuel** skyrocketed". The interview is about fuel.
 
-## Try it in a minute
+## For judges: 30 seconds
 
-1. Open [the 4-minute phone interview](https://earwitness-three.vercel.app/s/demo-phone).
-2. Press `Space` to hear a flagged passage. Press `1` or `2` to keep a reading, `E` to type your own, `X` if nothing was said.
-3. Choose **Export**. The Word file ends with a note on what you played, corrected and left open.
-4. Open [the pause example](https://earwitness-three.vercel.app/s/demo-pause). Nobody speaks for five seconds, and Whisper wrote "I'm going to call on the speaker."
+1. Open [the phone interview at the word in question](https://earwitness-three.vercel.app/s/demo-phone?at=205). Press `Space`. Whisper wrote "shoes have" and Nova-3 wrote "fuel".
+2. Press `2` to keep "fuel", or `E` to type your own. `Z` undoes it.
+3. Open [the pause](https://earwitness-three.vercel.app/s/demo-pause). Nobody speaks for five seconds, and Whisper wrote "I'm going to call on the speaker." Click it, listen, press `X`.
+4. Choose **Export**. The Word file ends with a note on what you played, corrected and left open.
 
-Or upload or record your own at [/new](https://earwitness-three.vercel.app/new), up to 90 minutes.
+The three examples are saved results of real runs, so they open at once and always look the same. A recording you add at [/new](https://earwitness-three.vercel.app/new) goes through both models live, up to 90 minutes, and its result can differ from run to run. To try that without a recording of your own, download [this 35-second clip](https://earwitness-three.vercel.app/demo/pause/audio.m4a) (Olaniyan Olushola, CC BY-SA 4.0). It was ready 13 seconds after the upload when we last tried it.
+
+## How it meets the judging criteria
+
+| Criterion | Weight | What to look at |
+|---|---|---|
+| Innovation and Originality | 25% | Two unrelated recognisers and a silence check, in place of a confidence score: [a disagreement](https://earwitness-three.vercel.app/s/demo-phone?at=205), [words over silence](https://earwitness-three.vercel.app/s/demo-pause) |
+| Technical Implementation | 25% | [Comparing by time](lib/align), [an hour of audio on short-lived servers](app/api/sessions), [an offline command](local), [what was tested](docs/testing.md) |
+| Real World Impact | 20% | Measured on [186 clips of Nigerian English](https://earwitness-three.vercel.app/evidence). The Word export carries a method note a supervisor can check |
+| AI Integration and Responsible Use | 15% | [Which model does what](#which-model-does-what), [every miss published](https://earwitness-three.vercel.app/evidence), [where the audio goes](https://earwitness-three.vercel.app/privacy) |
+| User Experience and Presentation | 15% | [The review screen](https://earwitness-three.vercel.app/s/demo-phone) by keyboard on a laptop and from the bottom of the screen on a phone |
 
 ## What makes it different
 
-- **Two unrelated models, not one confidence score.** A model can be sure and wrong. Two models from different companies are less likely to make the same mistake in the same place.
+- **Two unrelated models, not one confidence score.** A model can be sure and wrong. Two models from different companies tend to make different mistakes, and a difference is something you can point to and play.
 - **A check against silence.** A voice detector that never sees the words marks where nobody is speaking. Words written there are struck out for you to confirm, even when both models wrote them.
-- **No language model writes your transcript.** A small one only sorts the disagreements, and code limits what it may call minor.
+- **The language model never writes your transcript.** Speech recognisers produce the draft. A small language model only sorts the disagreements, and code limits what it may call minor.
 - **We publish what it misses.** The evidence page lists all 63 errors our test let through.
 - **It runs offline too.** One command does the same work on your own computer, for recordings that can't be uploaded.
 
@@ -44,31 +54,46 @@ Or upload or record your own at [/new](https://earwitness-three.vercel.app/new),
 | Audio flagged for listening | 4 min 13 s of 23 min 35 s (18%) |
 | Wrong words per 100, Whisper large-v2 (the draft) | 6.7 |
 | Wrong words per 100, Nova-3 | 6.3 |
-| The draft if every flag were settled correctly, worked out by code | 2.6 |
+| Best case: the draft if every flag were settled correctly. Worked out by code, not achieved by a person | 2.6 |
 | Phrases Whisper invented in real pauses of a 58-minute interview | 5 |
 | Words either model invented over 100 s of constructed room tone | 0 |
 | Quiet words wrongly struck out, with speech turned down 25 dB | 1 of 829 |
-| "Likely minor" tags that hid a real error | 2 of 5 |
+| "Possibly minor" tags that hid a real error | 2 of 5 |
 | A 58-minute recording, from upload to ready | 4 min 28 s |
 
-The raw results are in [`public/evidence/results.json`](public/evidence/results.json) and on [the evidence page](https://earwitness-three.vercel.app/evidence). `pnpm evidence` runs the test again.
+18% is a share of the audio, not time saved. Nobody has been timed doing a review. The 4 min 28 s is one run on 25 December 2026 over one connection.
+
+The raw results, with every miss, the date and the commit, are in [`public/evidence/results.json`](public/evidence/results.json) and on [the evidence page](https://earwitness-three.vercel.app/evidence).
+
+**To run it again:** set `DEEPGRAM_API_KEY` and `GROQ_API_KEY` in `.env.local`, then `pnpm evidence`. It downloads the clips from OpenSLR, takes the first six sentences of five words or more from each of the 31 speakers, joins them with a second of quiet between, and sends about 24 minutes of audio through the same code as the site. The first run costs Deepgram credit. Results can shift when a provider updates a model.
 
 ## How it works
 
 ```mermaid
-flowchart LR
-  B[Your browser] -- recording --> S[(Private storage)]
-  S --> P[Prepare: ffmpeg, 16 kHz mono]
-  P -- 5-minute parts --> W[Whisper large-v2]
-  P -- 5-minute parts --> N[Nova-3]
-  P -- 5-minute parts --> V[Silero VAD]
-  W --> A[Align word by word]
-  N --> A
-  V --> A
-  A -- disputed words only --> G[gpt-oss-20b sorts]
-  A --> R[Review screen]
-  G --> R
-  R --> E[.docx, .txt, .srt]
+flowchart TB
+  subgraph site[On the site]
+    B[Your browser] -- "recording, straight to storage" --> S[(Private storage)]
+    S --> P["Prepare: ffmpeg, 16 kHz mono. The original is deleted"]
+    P -- "5-minute parts, 10 s overlap" --> W["Whisper large-v2, at Deepgram"]
+    P -- same parts --> N["Nova-3, at Deepgram"]
+    P -- same parts --> V["Silero VAD, on our server"]
+    W --> A["Join the parts, line words up by time"]
+    N --> A
+    V --> A
+    A -- "disputed words, never sound" --> G["gpt-oss-20b, at Groq: tags only"]
+    A --> R[Review screen]
+    G --> R
+    R -- "decisions, saved as you go" --> S
+    R --> E["Word, text and captions, made in the browser"]
+    X[Daily clean-up] -- "expired sessions" --> S
+  end
+  subgraph own[On your own computer]
+    F[Recording] --> L["Whisper small.en, Parakeet and Silero VAD"]
+    L --> J["The same comparing rules, in Python"]
+    J --> K["interview.earwitness.json"]
+    K --> O["Review at /local. Nothing is sent"]
+    F --> O
+  end
 ```
 
 1. **Prepare.** The upload becomes one plain copy for the models and one small copy for playback. The original is then deleted.
@@ -78,6 +103,20 @@ flowchart LR
 5. **Sort.** gpt-oss-20b gets the disputed words with a few around them, never the sound, and answers with a tag. Code accepts "minor" only when spelling, repeats or fillers explain the whole difference.
 6. **Settle.** You decide. Seconds are counted from the audio that really played.
 
+### Which model does what
+
+| Model | Runs at | Gets | Gives | Can it change your transcript? |
+|---|---|---|---|---|
+| Whisper large-v2, OpenAI | Deepgram | The sound | Words with times. This is the draft | It writes the draft |
+| Nova-3 | Deepgram | The sound | Words with times | It writes the second reading |
+| Silero VAD | Our server, or your computer | The sound | Where somebody speaks | No. It never sees a word |
+| gpt-oss-20b, OpenAI | Groq | Disputed words and a few around them | One tag each: minor or not | No. If it fails, the flags simply have no tag |
+| Whisper small.en and Parakeet TDT 0.6B v2 | Your computer | The sound | The same two readings, offline | They write the two readings |
+
+If either speech model fails, the run stops and says which one. You never get a half-checked transcript.
+
+### Where things are
+
 | Where | What |
 |---|---|
 | [`lib/align`](lib/align) | Comparing two transcripts, joining parts, finding words over silence |
@@ -85,7 +124,18 @@ flowchart LR
 | [`lib/server`](lib/server), [`app/api`](app/api) | Storage, daily budget, the steps of a session, deletion |
 | [`components/review`](components/review) | The review screen |
 | [`local`](local) | The offline command, in Python |
-| [`tests`](tests), [`local/tests`](local/tests) | 190 and 44 tests. Both sides pass one shared set of cases |
+| [`components/landing`](components/landing), [`scripts/pictures.py`](scripts/pictures.py) | The home page. Its pictures are spectrograms of the example recordings |
+| [`tests`](tests), [`local/tests`](local/tests), [`e2e`](e2e) | 196 unit and server tests, 44 for the offline command, 22 in a real browser. [The full report](docs/testing.md) |
+
+| Address | Does | Who may call it |
+|---|---|---|
+| `POST /api/upload` | Hands out a short-lived pass to upload one file straight to storage | Anyone, within the daily limits |
+| `POST /api/sessions/:id/prepare` | Converts the audio, plans the parts, deletes the original | Whoever has the session's link |
+| `POST /api/sessions/:id/chunks/:n` | Runs both speech models and the voice detector on one part | The same |
+| `POST /api/sessions/:id/finalize` | Joins, compares, tags | The same |
+| `GET`, `DELETE /api/sessions/:id` | Opens or erases a session | The same |
+| `PATCH /api/sessions/:id/decisions` | Saves decisions, merging two tabs | The same |
+| `GET /api/cron/sweep` | Erases expired sessions once a day | Vercel, with a secret |
 
 ## Your audio
 
@@ -106,7 +156,7 @@ You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io).
 ```sh
 git clone https://github.com/TheWeirdDee/earwitness
 cd earwitness
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
@@ -120,7 +170,9 @@ The home page, the three example interviews, the evidence and local mode work wi
 | `CRON_SECRET` | Any long random text. It protects the daily clean-up |
 | `DAILY_MINUTE_BUDGET` | Optional. Minutes of audio a day, 300 by default |
 
-Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`.
+There is also a fixed limit of 60 uploads a day. When a limit is reached the site says so, and the examples and local mode keep working.
+
+Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, then `pnpm test:browser` (needs Chrome). For the offline command: `cd local && uv sync && uv run pytest -q`. To deploy your own copy, run `vercel deploy --prod` with the same names set in Vercel. [`vercel.json`](vercel.json) schedules the clean-up.
 
 ### On your own computer, with nothing uploaded
 
@@ -131,7 +183,9 @@ cd local
 uv run earwitness-local interview.m4a
 ```
 
-It runs Whisper small.en and NVIDIA's Parakeet TDT 0.6B v2 on your processor and writes `interview.earwitness.json`. Open that file and the recording together at [/local](https://earwitness-three.vercel.app/local). The page reads them in your browser and sends nothing. The first run downloads about 1 GB of models. After that it works with the network off.
+It runs Whisper small.en and NVIDIA's Parakeet TDT 0.6B v2 on your processor and writes `interview.earwitness.json`. Open that file and the recording together at [/local](https://earwitness-three.vercel.app/local). The page reads them in your browser and sends nothing. The file holds a fingerprint of the recording, so the page can tell it from another one of the same length. Decisions stay in the tab until you choose **Save a copy**.
+
+The first run downloads about 1 GB of models. After that the command works with the network off. The page itself has to be opened once with a connection.
 
 ## What it can't do
 
@@ -142,16 +196,8 @@ It runs Whisper small.en and NVIDIA's Parakeet TDT 0.6B v2 on your processor and
 - The 2.6 figure assumes every flag is settled correctly. Nobody has timed people doing the review yet, so we don't claim how much time it saves.
 - The first 120 disagreements of a recording get a minor or not-minor tag. The rest have none.
 - An expired session closes at the minute it expires. Its files are erased by a job that runs once a day.
-
-## How it meets the judging criteria
-
-| Criterion | What to look at |
-|---|---|
-| Innovation | Two unrelated recognisers and a silence check instead of a confidence score: [an open disagreement](https://earwitness-three.vercel.app/s/demo-phone?at=205), [a struck sentence](https://earwitness-three.vercel.app/s/demo-pause) |
-| Technical work | [`lib/align`](lib/align), [`app/api/sessions`](app/api/sessions), [`local`](local), [`tests`](tests) |
-| Design | The [review screen](https://earwitness-three.vercel.app/s/demo-phone) on a laptop and on a phone |
-| Real use | The Word export with its method note, and [local mode](https://earwitness-three.vercel.app/local) for recordings that can't be uploaded |
-| Responsible AI | No model writes a word, [published misses](https://earwitness-three.vercel.app/evidence), [where the audio goes](https://earwitness-three.vercel.app/privacy) |
+- Two servers asked for the same part at the same moment may both pay for it. The result is still one whole session.
+- After you delete a session, a copy of the audio already in a browser or a cache can play for a few seconds more.
 
 ## Credits and licences
 
@@ -181,7 +227,9 @@ The idea of comparing two runs comes from Koenecke, Choi, Mei, Schellmann and Sl
 | | Licence |
 |---|---|
 | Next.js, React, Tailwind CSS, Zod, docx, onnxruntime-node, Phosphor Icons | MIT |
-| @vercel/blob | Apache 2.0 |
+| Lenis | MIT |
+| GSAP and @gsap/react | [Standard no-charge licence](https://gsap.com/standard-license) |
+| @vercel/blob, Playwright | Apache 2.0 |
 | FFmpeg, through ffmpeg-static | GPL 3.0 |
 | faster-whisper, ONNX Runtime (Python) | MIT |
 | sherpa-onnx | Apache 2.0 |
