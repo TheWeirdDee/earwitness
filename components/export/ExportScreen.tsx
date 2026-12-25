@@ -8,7 +8,7 @@ import { erase, fetchState, fileName, isDemo, openDemo, remembered, SessionError
 import { spoken } from "@/lib/format";
 import type { Session } from "@/lib/types";
 import { CopyLink } from "../session/CopyLink";
-import { Stopped } from "../session/SessionScreen";
+import { Opening, Stopped } from "../session/SessionScreen";
 import { Bar } from "../site/Bar";
 import { outline, solid } from "../site/styles";
 import { ExportPanel } from "./ExportPanel";
@@ -36,7 +36,7 @@ export function ExportScreen({ id }: { id: string }) {
     };
   }, [id]);
 
-  if (state.at === "opening") return <div className="app min-h-svh" aria-busy />;
+  if (state.at === "opening") return <Opening />;
   if (state.at === "stopped") return <Stopped detail={state.detail} />;
   if (state.at === "deleted") {
     return (
