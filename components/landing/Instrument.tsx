@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowCounterClockwise, ArrowRight, Check, Pause, Play } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowRight, Check } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { landing } from "@/content/copy";
 import { clock } from "@/lib/format";
+import { PlayGlyph } from "../review/PlayGlyph";
 import { useSolo } from "./useSolo";
 
 export interface Token {
@@ -130,7 +131,7 @@ export function Instrument({ tokens, from, to, begin, rest, wave, total, others,
           <p aria-live="polite" className={`text-sm ${kept ? "text-editor" : "text-correction"}`}>{kept ? copy.settled(others) : copy.ask}</p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button type="button" onClick={hear} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-3 font-medium whitespace-nowrap sm:px-4 text-paper hover:bg-ink/85">
-              {player.playing ? <Pause weight="fill" /> : <Play weight="fill" />}{player.playing ? copy.stop : copy.hear}
+              <PlayGlyph player={player} />{player.loading ? copy.loading : player.playing ? copy.stop : copy.hear}
             </button>
             {kept ? (
               <>

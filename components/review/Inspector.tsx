@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowUUpLeft, Check, Pause, Play } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ArrowUUpLeft, Check } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { review } from "@/content/copy";
 import { align } from "@/lib/align/align";
@@ -9,6 +9,7 @@ import { shortName } from "@/lib/session/names";
 import { around, textOf, type Beside, type Item } from "@/lib/session/settle";
 import type { Decision, Session, Span, Word } from "@/lib/types";
 import { outline, solid } from "../site/styles";
+import { PlayGlyph } from "./PlayGlyph";
 import type { Player } from "./usePlayer";
 import { Wave } from "./Wave";
 
@@ -82,8 +83,8 @@ export function Inspector(props: InspectorProps) {
         <Wave peaks={peaks} speech={session.speech} spans={session.spans} from={from} to={to} height={42} label={review.kinds[span.kind]} selected={span.id} focus={span} player={player} />
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
           <button type="button" onClick={props.onReplay} className={`${solid} min-w-28`}>
-            {player.playing ? <Pause weight="fill" aria-hidden /> : <Play weight="fill" aria-hidden />}
-            {player.playing ? review.pause : review.play}
+            <PlayGlyph player={player} />
+            {player.loading ? review.loading : player.playing ? review.pause : review.play}
           </button>
           <div role="group" aria-label={review.speed} className="flex rounded-xl border border-ink/20 bg-sheet p-0.5">
             {[0.75, 1].map((rate) => (

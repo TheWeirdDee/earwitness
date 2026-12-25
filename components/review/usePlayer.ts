@@ -10,6 +10,8 @@ export type Trouble = "blocked" | "failed";
 
 export interface Player {
   playing: boolean;
+  /** Asked to play, and still waiting for sound to arrive. */
+  loading: boolean;
   rate: number;
   trouble: Trouble | null;
   /** Plays a region on repeat, from its start. */
@@ -32,8 +34,11 @@ export function playedBetween(before: number, after: number, elapsed: number, ra
   return moved > 0 && moved <= elapsed * rate + 0.35 ? moved : 0;
 }
 
+/** A wait shorter than this is not worth mentioning. */
+const PATIENCE = 300;
+
 /** One audio element. Reports the seconds of audio that played, so listening is counted and never guessed. */
-export function usePlayer(url: string, onPlayed: (time: number, seconds: number) => void): Player {
+export function usePlayer(url: string, onPlayed: (time: number, seconds: number) => void, preload: "auto" | "metadata" = "auto"): Player {
   const audio = useRef<HTMLAudioElement | null>(null);
   const region = useRef<Region | null>(null);
   const place = useRef(0);
@@ -41,6 +46,7 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
   const listeners = useRef(new Set<Listener>());
   const report = useRef(onPlayed);
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [rate, setRateState] = useState(1);
 
@@ -50,13 +56,21 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
 
   useEffect(() => {
     const element = new Audio();
-    element.preload = "metadata";
+    element.preload = preload;
     element.src = url;
     element.defaultPlaybackRate = speed.current;
     element.playbackRate = speed.current;
     if (place.current > 0) element.currentTime = place.current;
     audio.current = element;
-    let frame = 0, lastClock = 0, lastTime = 0;
+    let frame = 0, lastClock = 0, lastTime = 0, late: ReturnType<typeof setTimeout> | undefined;
+    const waiting = () => {
+      clearTimeout(late);
+      late = setTimeout(() => setLoading(!element.paused), PATIENCE);
+    };
+    const arrived = () => {
+      clearTimeout(late);
+      setLoading(false);
+    };
     const tell = () => listeners.current.forEach((listener) => listener(element.currentTime));
 
     const step = () => {
@@ -84,8 +98,10 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
       setPlaying(true);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(run);
+      if (element.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) waiting();
     };
     const stopped = () => {
+      arrived();
       cancelAnimationFrame(frame);
       step();
       lastClock = 0;
@@ -97,6 +113,7 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
     };
     const loaded = () => setTrouble(null);
     const broken = () => {
+      arrived();
       cancelAnimationFrame(frame);
       setPlaying(false);
       setTrouble("failed");
@@ -105,9 +122,10 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
     const background = () => {
       if (document.hidden) step();
     };
-    const events = { play: started, pause: stopped, ended: stopped, seeked: jumped, loadedmetadata: loaded, error: broken, timeupdate: background };
+    const events = { play: started, pause: stopped, ended: stopped, seeked: jumped, loadedmetadata: loaded, error: broken, timeupdate: background, waiting, playing: arrived };
     for (const [name, handler] of Object.entries(events)) element.addEventListener(name, handler);
     return () => {
+      arrived();
       cancelAnimationFrame(frame);
       for (const [name, handler] of Object.entries(events)) element.removeEventListener(name, handler);
       place.current = element.currentTime;
@@ -117,7 +135,7 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
       audio.current = null;
       setPlaying(false);
     };
-  }, [url]);
+  }, [url, preload]);
 
   const start = useCallback((time: number) => {
     const element = audio.current;
@@ -161,5 +179,5 @@ export function usePlayer(url: string, onPlayed: (time: number, seconds: number)
     },
   }), [start]);
 
-  return useMemo(() => ({ playing, rate, trouble, ...controls }), [playing, rate, trouble, controls]);
+  return useMemo(() => ({ playing, loading, rate, trouble, ...controls }), [playing, loading, rate, trouble, controls]);
 }

@@ -1,13 +1,15 @@
 "use client";
 
-import { Pause, Play } from "@phosphor-icons/react";
 import { useState } from "react";
 import { landing } from "@/content/copy";
 import { clock } from "@/lib/format";
+import { PlayGlyph } from "../review/PlayGlyph";
 import { useSolo } from "./useSolo";
 
 export interface Pair { start: number; end: number; before: string; a: string; b: string; after: string }
 interface Props { pairs: Pair[]; audioUrl: string; names: { a: string; b: string } }
+
+const AT_REST = { playing: false, loading: false };
 
 /** Real sentences that both models wrote with confidence, and the moment that decides between them. */
 export function Pairs({ pairs, audioUrl, names }: Props) {
@@ -24,7 +26,7 @@ export function Pairs({ pairs, audioUrl, names }: Props) {
         return (
           <li key={p.start} className="grid grid-cols-[auto_1fr] gap-x-4 border-b border-ink/15 py-4 sm:gap-x-6 lg:py-[clamp(0.8rem,2.2svh,1.6rem)]">
             <button type="button" aria-label={live ? copy.stop : copy.play(clock(p.start))} onClick={() => press(p)} className={`grid size-12 place-items-center self-center rounded-full border ${live ? "border-ink bg-ink text-paper" : "border-ink/30 hover:border-ink"}`}>
-              {live ? <Pause weight="fill" /> : <Play weight="fill" />}
+              <PlayGlyph player={live ? player : AT_REST} />
             </button>
             <dl className="grid gap-2">
               {(["a", "b"] as const).map((id) => (

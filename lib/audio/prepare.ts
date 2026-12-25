@@ -27,6 +27,9 @@ export class UnreadableAudio extends Error {}
 const FORMATS = "mp3,mov,mp4,m4a,3gp,3g2,mj2,wav,w64,ogg,matroska,webm,flac,aac";
 const CONVERT_LIMIT = 230_000;
 
+/** Plenty for speech. It also halves the file's index, which a browser must read before the first sound. */
+export const PLAYBACK_RATE = 24_000;
+
 /** One pass: 16 kHz mono PCM for the recognisers and a small mono file for playback. */
 export async function convert(input: string, pcm: string, playback: string): Promise<void> {
   const binary = ffmpegPath;
@@ -38,7 +41,7 @@ export async function convert(input: string, pcm: string, playback: string): Pro
       // only local files: an uploaded playlist must not make ffmpeg fetch anything
       "-protocol_whitelist", "file", "-format_whitelist", FORMATS, "-i", input,
       "-map", "0:a:0", "-t", limit, "-ac", "1", "-ar", String(RATE), "-f", "s16le", pcm,
-      "-map", "0:a:0", "-t", limit, "-ac", "1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", "-f", "mp4", playback,
+      "-map", "0:a:0", "-t", limit, "-ac", "1", "-ar", String(PLAYBACK_RATE), "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", "-f", "mp4", playback,
     ], { stdio: "ignore", timeout: CONVERT_LIMIT, killSignal: "SIGKILL" });
     child.on("error", reject);
     // What ffmpeg says can quote the file, so only the outcome is kept.

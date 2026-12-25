@@ -1,6 +1,6 @@
 {
- "commit": "a5793cf8ec081ed643d247454f5774c8ef1a028c",
- "date": "2026-12-25T16:58:41.958Z",
+ "commit": "74390f9f967f85a4b776f70c32690e726e3ae32f",
+ "date": "2026-12-25T17:43:25.243Z",
  "models": {
   "a": "OpenAI Whisper large-v2",
   "b": "Deepgram Nova-3",
@@ -829,19 +829,19 @@
      "at": 1165.23,
      "by": "a",
      "text": "eggs,",
-     "level": -71
+     "level": -72
     },
     {
      "at": 1395.18,
      "by": "a",
      "text": "I'm going to call on the speaker.",
-     "level": -69
+     "level": -70
     },
     {
      "at": 1512.06,
      "by": "a",
      "text": "Hello.",
-     "level": -68
+     "level": -69
     },
     {
      "at": 3068.53,

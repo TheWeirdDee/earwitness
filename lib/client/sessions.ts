@@ -1,13 +1,11 @@
 import type { ApiError, SessionState } from "../api";
+import { demoFile, demoFolder, isDemo, type DemoId } from "../demos";
 import { progressOf } from "../session/progress";
 import type { Decision, Progress, Session, Span } from "../types";
 import { Gone, Saver, type SaveState } from "./saver";
 
 export interface Loaded { session: Session; peaks: Uint8Array; audioUrl: string }
 
-export const DEMOS = ["demo-long", "demo-pause", "demo-phone"] as const;
-export type DemoId = (typeof DEMOS)[number];
-export const isDemo = (id: string): id is DemoId => (DEMOS as readonly string[]).includes(id);
 
 const savers = new Map<string, Saver>();
 
@@ -70,9 +68,8 @@ const withProgress = (session: Session, progress: Progress): Session => ({
 });
 
 export async function openDemo(id: DemoId): Promise<Loaded> {
-  const folder = `/demo/${id.slice("demo-".length)}`;
-  const file = await call<{ session: Session; peaks: string }>(`${folder}/session.json`);
-  const loaded = { session: withProgress(file.session, readDevice(id)), peaks: decodePeaks(file.peaks), audioUrl: `${folder}/audio.m4a` };
+  const file = await call<{ session: Session; peaks: string }>(demoFile(id));
+  const loaded = { session: withProgress(file.session, readDevice(id)), peaks: decodePeaks(file.peaks), audioUrl: `${demoFolder(id)}/audio.m4a` };
   open.set(id, loaded);
   return loaded;
 }

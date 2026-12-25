@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDown, CaretUp, Pause, Play } from "@phosphor-icons/react";
+import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { review } from "@/content/copy";
@@ -13,6 +13,7 @@ import { outline } from "../site/styles";
 import { Find } from "./Find";
 import { Galley } from "./Galley";
 import { Inspector } from "./Inspector";
+import { PlayGlyph } from "./PlayGlyph";
 import { usePlayer } from "./usePlayer";
 import { FILTERS, queueOf, useReview, withHeard } from "./useReview";
 import { Wave } from "./Wave";
@@ -223,7 +224,7 @@ export function Review({ session, peaks, audioUrl, title, startAt = null, remote
           {current && (
             <div className="sticky top-0 z-10 -mx-4 flex items-center gap-3 bg-sheet px-4 py-2.5 sm:-mx-6 sm:px-6 lg:hidden">
               <button type="button" onClick={replay} aria-label={playing ? review.pause : review.play} className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-paper">
-                {playing ? <Pause weight="fill" size={18} /> : <Play weight="fill" size={18} />}
+                <PlayGlyph player={player} size={18} />
               </button>
               <button type="button" aria-expanded={sheet} onClick={() => setSheet(!sheet)} className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 text-left">
                 <span className="min-w-0 leading-tight">

@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowCounterClockwise, ArrowRight, Pause, Play, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowRight, X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { landing } from "@/content/copy";
 import { clock } from "@/lib/format";
+import { PlayGlyph } from "../review/PlayGlyph";
 import { Bars, type BarsProps } from "./Bars";
 import { useSolo } from "./useSolo";
 
@@ -34,7 +35,7 @@ export function Quiet({ from, to, gap, phrase, name, before, after, wave, audioU
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 px-4 py-4 sm:px-6">
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => toggle(gap.start - 0.9, gap.end + 1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-4 font-medium text-paper hover:bg-ink/85">
-            {player.playing ? <Pause weight="fill" /> : <Play weight="fill" />}{player.playing ? copy.stop : copy.hear}
+            <PlayGlyph player={player} />{player.loading ? landing.instrument.loading : player.playing ? copy.stop : copy.hear}
           </button>
           <button type="button" aria-pressed={gone} onClick={() => setGone(!gone)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-ink/20 px-4 hover:border-ink/50">
             {gone ? <ArrowCounterClockwise /> : <X />}{gone ? copy.undo : copy.nothing}

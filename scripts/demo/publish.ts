@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import ffmpeg from "ffmpeg-static";
 import { labelSpans } from "../../lib/session/label";
 import { PEAKS_PER_SECOND } from "../../lib/audio/constants";
+import { PLAYBACK_RATE } from "../../lib/audio/prepare";
 import { RECOGNISERS } from "../../lib/session/names";
 import type { Session } from "../../lib/types";
 
@@ -38,6 +39,6 @@ if (session.spans.some((s) => s.kind === "disputed" && s.label === null)) {
 mkdirSync(to, { recursive: true });
 session = { ...session, id: "demo", source: "demo", expiresAt: null, recognisers: { ...RECOGNISERS } };
 writeFileSync(`${to}/session.json`, JSON.stringify({ session, peaks: peaks.toString("base64"), timings: saved.timings }));
-execFileSync(ffmpeg ?? "ffmpeg", ["-v", "error", "-y", ...clip, "-i", `${from}/audio.m4a`, "-ac", "1", "-c:a", "aac", "-b:a", "40k", "-movflags", "+faststart", `${to}/audio.m4a`]);
+execFileSync(ffmpeg ?? "ffmpeg", ["-v", "error", "-y", ...clip, "-i", `${from}/audio.m4a`, "-ac", "1", "-ar", String(PLAYBACK_RATE), "-c:a", "aac", "-b:a", "40k", "-movflags", "+faststart", `${to}/audio.m4a`]);
 const untagged = session.spans.filter((s) => s.kind === "disputed" && s.label === null).length;
 console.log(`${session.spans.length} spans, ${untagged} disputes left untagged`);
