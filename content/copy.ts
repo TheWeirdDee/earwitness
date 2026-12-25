@@ -316,7 +316,7 @@ export const review = {
     ["Z", "undo"],
   ],
   counter: (settled: number, total: number) => `${settled} of ${total} reviewed`,
-  left: (left: string) => `${left} of flagged audio unresolved`,
+  left: (left: string) => `${left} unresolved`,
   progressLabel: "Reviewed",
   nothingTitle: "Nothing was flagged",
   nothingFlagged: "Both models wrote the same words, and none of them sit over silence. Agreement isn't proof: both can make the same mistake.",

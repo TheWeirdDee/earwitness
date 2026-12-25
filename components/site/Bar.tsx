@@ -1,3 +1,4 @@
+import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { nav, review } from "@/content/copy";
@@ -18,7 +19,7 @@ export function Bar({ title, meta, progress, children }: Props) {
     <div className="sticky top-0 z-30 shrink-0 bg-paper">
       <a href="#work" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-ink focus:p-3 focus:text-paper">{review.skip}</a>
       <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-5">
-        <Link href="/" aria-label={nav.toHome} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-ink/6"><Mark /></Link>
+        <Link href="/" aria-label={nav.toHome} className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-1.5 text-pencil hover:bg-ink/6 hover:text-ink"><ArrowLeft size={16} aria-hidden /><Mark className="size-8 text-ink" /></Link>
         <div className="min-w-0 flex-1 leading-tight">
           <h1 className="truncate font-medium tracking-[-0.01em]">{title}</h1>
           {meta && <div className="truncate text-[0.8125rem] text-pencil tabular-nums">{meta}</div>}
