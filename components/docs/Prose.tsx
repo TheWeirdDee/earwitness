@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function Page({ title, lead, art, children }: { title: string; lead: string; art: ReactNode; children: ReactNode }) {
   return (
     <>
-      <header className="border-b border-ink/12">
+      <header className="dusk">
         <div className="wide grid items-center gap-x-14 gap-y-8 py-10 lg:grid-cols-[6fr_5fr] lg:py-12">
           <div>
             <h1 className="claim text-[clamp(2.7rem,6.2vw,6.25rem)]">{title}</h1>

@@ -97,9 +97,9 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
 
   const micProblem = { denied: upload.micDenied, unsupported: upload.noMic, broken: upload.noDevice, idle: null, asking: null, recording: null }[recorder.state];
   return (
-    <div className="wide py-9 sm:py-10">
-      <h1 className="claim text-[clamp(2.5rem,5vw,4.75rem)]">{upload.title}</h1>
-      <div className="mt-7 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+    <>
+      <header className="dusk"><h1 className="wide claim py-9 text-[clamp(2.5rem,5vw,4.75rem)] sm:py-10">{upload.title}</h1></header>
+      <div className="wide grid gap-x-12 gap-y-12 py-9 sm:py-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <section aria-labelledby="yours" className="flex flex-col">
           <h2 id="yours" className="sr-only">{upload.yoursTitle}</h2>
           {sending && chosen ? (
@@ -222,7 +222,7 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
           </ul>
         </section>
       </div>
-    </div>
+    </>
   );
 }
 

@@ -43,11 +43,12 @@
   }
 }
 
-/* The home page. The same tokens, turned dark, so every shared part follows. */
+/* The home page, and the bar, the opening and the foot of every other page. The same tokens, turned dark, so every shared part follows. */
 html:has(.night) {
   background: #101116;
 }
-body:has(.night) {
+body:has(.night),
+.dusk {
   --color-paper: #101116;
   --color-sheet: #181a20;
   --color-ink: #f6f4ef;
