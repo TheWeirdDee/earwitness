@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { PEAKS_PER_SECOND } from "./audio/constants";
+import { z } from "zod";
 import { evidenceSchema, type Evidence } from "./evidence";
 import { sessionSchema } from "./server/schema";
 import type { Session, Span } from "./types";
@@ -17,17 +17,24 @@ export function readDemo(name: "long" | "pause" | "phone"): Demo {
 
 export const readEvidence = (): Evidence => evidenceSchema.parse(JSON.parse(read("public/evidence/results.json")));
 
-export const readLocalRun = (): string => read("content/local-run.txt").trimEnd();
+const heard = z.object({ from: z.number(), to: z.number(), level: z.array(z.number()) });
+export type Sound = z.infer<typeof heard>;
 
-/** The part of a session between two times, with its own times kept so the full audio still lines up. */
-export function excerpt({ session, peaks }: Demo, from: number, to: number) {
-  const inside = (x: { start: number; end: number }) => x.start >= from && x.end <= to;
-  return {
-    agreed: session.agreed.filter(inside), spans: session.spans.filter(inside),
-    speech: session.speech.filter((s) => s.end > from && s.start < to),
-    level: peaks.subarray(Math.floor(from * PEAKS_PER_SECOND), Math.ceil(to * PEAKS_PER_SECOND)),
-  };
+/** The close-up waveforms, measured from the demo recordings by `pnpm sound`. */
+export const readSound = () => z.object({ phone: heard, pause: heard }).parse(JSON.parse(read("content/sound.json")));
+
+/** Upright strokes for a stretch of sound on a 1000 by 100 canvas. The second path holds the strokes inside the marked times. */
+export function strokes({ from, to, level }: Sound, bars: number, marked: ReadonlyArray<{ start: number; end: number }> = []): { quiet: string; loud: string } {
+  const out = { quiet: "", loud: "" }, per = level.length / bars;
+  for (let i = 0; i < bars; i++) {
+    const loudest = Math.max(0, ...level.slice(Math.floor(i * per), Math.floor((i + 1) * per))), half = Math.max(1, (loudest / 100) ** 0.8 * 47);
+    const middle = (i + 0.5) / bars, t = from + middle * (to - from);
+    out[marked.some((m) => t >= m.start && t <= m.end) ? "loud" : "quiet"] += `M${(middle * 1000).toFixed(1)} ${(50 - half).toFixed(1)}V${(50 + half).toFixed(1)}`;
+  }
+  return out;
 }
+
+export const readLocalRun = (): string => read("content/local-run.txt").trimEnd();
 
 export function spanAt(spans: readonly Span[], time: number): Span {
   const span = spans.find((s) => s.start <= time && s.end >= time);

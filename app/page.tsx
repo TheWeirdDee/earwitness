@@ -1,183 +1,79 @@
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import type { Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { figuresOf } from "@/components/evidence/Figures";
-import { Note } from "@/components/landing/Note";
-import { Voice, type Said } from "@/components/landing/Voice";
-import { landing, nav, review } from "@/content/copy";
-import { methodNote, textParagraphs } from "@/lib/export/text";
-import { clock, minutes } from "@/lib/format";
-import { excerpt, readDemo, readEvidence, readLocalRun, spanAt, wavePath, type Demo } from "@/lib/landing";
+import { Bars } from "@/components/landing/Bars";
+import { Instrument, type Token } from "@/components/landing/Instrument";
+import { Pairs, type Pair } from "@/components/landing/Pairs";
+import { Quiet } from "@/components/landing/Quiet";
+import { demos, landing, review } from "@/content/copy";
+import { methodNote } from "@/lib/export/text";
+import { clock, partOf, spoken } from "@/lib/format";
+import { readDemo, readEvidence, readLocalRun, readSound, spanAt, strokes, wavePath, type Demo, type Sound } from "@/lib/landing";
 import { shortName } from "@/lib/session/names";
-import { coveredRegions, coveredSeconds, textOf, timeline } from "@/lib/session/settle";
+import { coveredSeconds, textOf, timeline, type Item } from "@/lib/session/settle";
 import type { Evidence } from "@/lib/evidence";
+import shot from "@/public/shots/review.png";
 
-export const viewport: Viewport = { themeColor: "#0c0a09" };
+export const viewport: Viewport = { themeColor: "#101116" };
 
-const EDGE = "mx-auto w-full max-w-[110rem] px-4 sm:px-8";
-const CLAIM = "loud text-[clamp(2.7rem,7.1vw,8rem)]";
-const button = "inline-flex min-h-13 items-center px-6 text-lg font-medium";
-const quiet = "inline-flex min-h-11 items-center underline decoration-ink/50 underline-offset-4 hover:decoration-ink";
+const H2 = "claim text-[clamp(2.1rem,4.3vw,3.75rem)]";
+const LEAD = "text-lg leading-relaxed text-pencil sm:text-xl";
+const button = "inline-flex min-h-13 items-center gap-2 rounded-2xl px-6 text-lg font-medium";
+const more = "inline-flex min-h-11 items-center gap-1.5 underline decoration-ink/40 underline-offset-[5px] hover:decoration-ink";
 
-const Line = ({ children }: { children: ReactNode }) => <p className="max-w-[34ch] text-lg leading-snug text-pencil sm:text-[1.45rem]">{children}</p>;
+const namesOf = ({ session }: Demo) => ({ a: shortName(session.recognisers.a), b: shortName(session.recognisers.b) });
+const sum = (n: number, of: number) => ((100 * n) / of).toFixed(0);
 
-/** The stretch the hero picture was drawn from. scripts/art/spectrogram.py has the command. */
-const PHRASE = { from: 205.15, to: 207.1 };
+/** The hero plays one sentence of the phone interview, from its first word to its last. */
+const SENTENCE = { from: 203.1, to: 206.97 };
+/** About how many seconds of tape one letter covers. */
+const LETTER = 0.044;
 
-function Hero({ demo }: { demo: Demo }) {
-  const { session } = demo, { from, to } = PHRASE;
-  const words: Said[] = timeline(session).flatMap((item) => {
-    const { start, end } = item.type === "word" ? item.word : item.span;
-    if (start < from || end > to) return [];
-    return [item.type === "word" ? { text: item.word.text, start, end } : { text: textOf(item.span.a), other: textOf(item.span.b), start, end }];
-  });
-  return (
-    <section aria-label={landing.hero.label} className="grid h-svh min-h-[42rem] grid-rows-[1fr_auto]">
-      <Voice words={words} from={from} to={to} audioUrl="/demo/phone/audio.m4a" names={{ a: shortName(session.recognisers.a), b: shortName(session.recognisers.b) }} />
-      <div className={`${EDGE} pt-6 pb-6 sm:pt-9 sm:pb-9`}>
-        <h1 className={CLAIM}>{landing.hero.claim}</h1>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 sm:mt-8">
-          <Line>{landing.hero.line}</Line>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/s/demo-phone" className={`${button} bg-ink text-paper hover:bg-correction`}>{landing.hero.openDemo}</Link>
-            <Link href="/new" className={`${button} border border-ink/60 hover:border-ink hover:bg-ink/10`}>{landing.hero.useOwn}</Link>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Two sentences of the draft in which every flagged word reads as if it belonged. */
-const DRAFT = { from: 196, to: 208.8 };
-
-function Problem({ demo }: { demo: Demo }) {
-  const items = timeline(demo.session).filter((i) => {
+function tape(items: readonly Item[], { from, to }: Sound): Token[] {
+  const out: Token[] = [];
+  let free = 0;
+  for (const i of items) {
     const { start, end } = i.type === "word" ? i.word : i.span;
-    return start >= DRAFT.from && end <= DRAFT.to && (i.type === "word" || i.span.a.length > 0);
-  });
-  return (
-    <section aria-label={landing.problem.label} className={`${EDGE} flex min-h-svh flex-col justify-between gap-10 py-14 lg:py-20`}>
-      <div>
-        <h2 className={CLAIM}>{landing.problem.claim}</h2>
-        <div className="mt-5 sm:mt-8"><Line>{landing.problem.line}</Line></div>
-      </div>
-      <figure className="lg:ml-[25%]">
-        <blockquote className="font-serif text-[1.7rem] leading-[1.26] sm:text-[2.5rem] lg:text-[clamp(2.6rem,3.7vw,4.2rem)]">
-          {items.map((i) => (i.type === "word" ? `${i.word.text} ` : <span key={i.span.id}><mark className="band">{textOf(i.span.a)}</mark> </span>))}
-        </blockquote>
-        <figcaption className="mt-5 text-sm text-pencil sm:text-base">{landing.problem.source}</figcaption>
-      </figure>
-    </section>
-  );
+    if (start < from || end > to) continue;
+    const [a, b] = i.type === "word" ? [i.word.text, i.word.text] : [textOf(i.span.a), textOf(i.span.b)], x = Math.max(start, free);
+    free = i.type === "word" ? x + LETTER * (a.length + 1) : end;
+    out.push({ start, end, x, a, b, differs: i.type === "span" });
+  }
+  return out;
 }
 
-function Disagreement({ demo }: { demo: Demo }) {
-  const { session } = demo, span = spanAt(session.spans, 69), place = session.spans.indexOf(span);
-  const before = textOf(session.agreed.filter((w) => w.start < span.start && w.start >= (session.spans[place - 1]?.end ?? 0) - 0.05));
-  const after = textOf(session.agreed.filter((w) => w.start >= span.start).slice(0, 1)).replace(/,$/, "");
+function Hero({ demo, sound }: { demo: Demo; sound: Sound }) {
+  const { session } = demo, items = timeline(session);
+  const tokens = tape(items, sound);
   return (
-    <section aria-label={landing.disagreement.label} className="grid min-h-svh grid-rows-[auto_1fr]">
-      <div className={`${EDGE} flex flex-wrap items-end justify-between gap-x-12 gap-y-5 py-12 lg:py-14`}>
-        <h2 className="loud max-w-[19.5ch] text-[clamp(2.7rem,5.4vw,6.2rem)]">{landing.disagreement.claim}</h2>
-        <Line>{landing.disagreement.line}</Line>
-      </div>
-      <div className="grid lg:grid-cols-2">
-        {(["a", "b"] as const).map((id) => (
-          <figure key={id} className={`flex flex-col justify-between gap-4 p-4 sm:p-8 ${id === "a" ? "bg-ink text-paper" : "bg-[#c0301d] text-ink"}`}>
-            <figcaption className="flex justify-between text-base sm:text-lg"><span>{landing.disagreement.heard(shortName(session.recognisers[id]))}</span><span className="font-mono text-sm">{clock(span.start)}</span></figcaption>
-            <p className="font-serif text-xl leading-snug sm:text-[2rem]">
-              {before}
-              <span className={`-ml-[0.04em] block whitespace-nowrap tracking-[-0.05em] ${id === "a" ? "text-[clamp(8rem,min(26vw,41svh),26rem)] leading-[0.98]" : "text-[clamp(4.6rem,min(12.6vw,24svh),13rem)] leading-[1.02]"}`}>{textOf(span[id])}</span>
-              <span className="block">{after}</span>
-            </p>
-          </figure>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-const QUIET = { from: 6.9, to: 16.4 };
-
-function Silence({ demo }: { demo: Demo }) {
-  const { session } = demo, span = session.spans.find((s) => s.kind === "no_speech");
-  if (!span) throw new Error("The pause demo has lost its invented sentence");
-  const start = Math.max(...session.speech.filter((s) => s.end <= span.start + 0.3).map((s) => s.end)), end = Math.min(...session.speech.filter((s) => s.start >= span.end).map((s) => s.start));
-  const at = (t: number) => ((t - QUIET.from) / (QUIET.to - QUIET.from)) * 100, byA = span.a.length > 0;
-  return (
-    <section aria-label={landing.silence.label} className="grid min-h-svh grid-rows-[1fr_auto]">
-      <figure className="relative min-h-[24rem]">
-        <Image src="/art/silence.webp" alt="" fill sizes="100vw" className="object-fill" />
-        <div className="absolute inset-y-0 flex flex-col justify-center px-3 sm:px-8" style={{ left: `${at(start)}%`, width: `${at(end) - at(start)}%` }}>
-          <p className="font-serif text-[clamp(1.7rem,5.2vw,5.6rem)] leading-[1.02] tracking-[-0.02em] text-correction"><s className="strike no-underline">{textOf(byA ? span.a : span.b)}</s></p>
-          <figcaption className="mt-5 max-w-[30ch] text-sm text-pencil sm:text-base">{landing.silence.caption((end - start).toFixed(1), shortName(byA ? session.recognisers.a : session.recognisers.b))}</figcaption>
-        </div>
-      </figure>
-      <div className={`${EDGE} flex flex-wrap items-end justify-between gap-x-12 gap-y-5 py-10 lg:py-14`}>
-        <h2 className={`${CLAIM} max-w-[14ch]`}>{landing.silence.claim}</h2>
-        <Line>{landing.silence.line}</Line>
-      </div>
-    </section>
-  );
-}
-
-const ROW = 600;
-
-function Queue({ demo }: { demo: Demo }) {
-  const { session, peaks } = demo, length = session.durationSeconds, total = minutes(length), flagged = coveredRegions(session.spans, length);
-  return (
-    <section aria-label={landing.queue.label} className="min-h-svh bg-[#2342a8] text-ink">
-      <div className={`${EDGE} flex min-h-svh flex-col justify-between gap-6 py-12 lg:py-14`}>
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
-          <h2 className="loud text-[clamp(4rem,12.4vw,14rem)] leading-[0.84]">{landing.queue.claim(minutes(coveredSeconds(session.spans, length)), total).map((l) => <span key={l} className="block">{l}</span>)}</h2>
-          <p className="max-w-[30ch] text-lg leading-snug sm:text-[1.45rem]">{landing.queue.line}</p>
-        </div>
-        <figure>
-          {Array.from({ length: Math.ceil(length / ROW) }, (_, i) => {
-            const from = i * ROW, to = Math.min(from + ROW, length), wide = ((to - from) / ROW) * 1000;
-            return (
-              <div key={from} className="grid grid-cols-[2.75rem_1fr] items-center gap-3 border-t border-ink/30 py-1.5">
-                <span className="font-mono text-xs">{clock(from)}</span>
-                <svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden className="h-9 w-full sm:h-8">
-                  <path d={wavePath(excerpt({ session, peaks }, from, to).level, Math.round(wide / 3), wide, 40)} stroke="#f6f1e7" strokeOpacity={0.45} strokeWidth={1.3} fill="none" />
-                  {flagged.filter((s) => s.end > from && s.start < to).map((s) => (
-                    <rect key={s.start} x={((Math.max(from, s.start) - from) / ROW) * 1000} width={((Math.min(to, s.end) - Math.max(from, s.start)) / ROW) * 1000} y={0} height={40} fill="#f6f1e7" />
-                  ))}
-                </svg>
-              </div>
-            );
-          })}
-          <figcaption className="mt-3 text-sm sm:text-base">{landing.queue.tape(total)}</figcaption>
-        </figure>
-        <dl className="hidden flex-wrap gap-x-9 gap-y-3 sm:flex">
-          {review.keys.map(([key, does]) => (
-            <div key={key} className="flex items-center gap-2.5 text-lg"><dt className="bg-ink px-2.5 py-1 font-mono text-sm text-[#0c0a09]">{key}</dt><dd>{does}</dd></div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
-}
-
-function Measured({ evidence }: { evidence: Evidence }) {
-  const { accented } = evidence, percent = (n: number, of: number) => ((100 * n) / of).toFixed(0);
-  return (
-    <section aria-label={landing.evidence.label} className={`${EDGE} flex min-h-svh flex-col justify-between gap-8 py-14 lg:py-16`}>
-      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
-        <h2 className={`${CLAIM} max-w-[13ch]`}>{landing.evidence.claim}</h2>
-        <div>
-          <Line>{landing.evidence.line(percent(accented.caught, accented.errors), percent(accented.flaggedSeconds, accented.seconds), accented.clips)}</Line>
-          <Link href="/evidence" className={`${quiet} mt-2 text-lg sm:text-[1.45rem]`}>{landing.evidence.more}</Link>
+    <section aria-label={landing.hero.label} className="wide pt-10 pb-16 sm:pt-14 lg:pb-24">
+      <h1 className="claim text-[clamp(2.6rem,5.75vw,5.25rem)]">{landing.hero.claim.map((l) => <span key={l} className="sm:block">{l} </span>)}</h1>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 lg:mt-7">
+        <p className={`${LEAD} max-w-[52ch]`}>{landing.hero.line}</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/s/demo-phone?at=205" className={`${button} bg-ink text-paper hover:bg-ink/85`}>{landing.hero.openDemo}</Link>
+          <Link href="/new" className={`${button} border border-ink/25 hover:border-ink/60`}>{landing.hero.useOwn}</Link>
         </div>
       </div>
-      <dl className="border-b border-ink/40">
-        {figuresOf(accented).map((f) => (
-          <div key={f.name} className="grid grid-cols-[8.5rem_1fr] items-center gap-x-5 border-t border-ink/40 py-2.5 sm:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,4fr)] sm:py-1.5">
-            <dd className={`loud order-1 text-[3.2rem] whitespace-nowrap sm:text-[clamp(4rem,7.4vw,8rem)] ${f.red ? "text-correction" : ""}`}>{f.value}</dd>
-            <dt className="order-2 text-xl leading-tight font-medium sm:text-3xl">{f.name}</dt>
-            <dd className="order-3 col-start-2 text-sm leading-snug text-pencil sm:col-start-auto sm:text-lg">{f.line}</dd>
+      <div className="mt-10 lg:mt-11">
+        <Instrument tokens={tokens} from={sound.from} to={sound.to} begin={SENTENCE.from} rest={SENTENCE.to} wave={strokes(sound, 400, tokens.filter((t) => t.differs))}
+          total={session.durationSeconds} others={session.spans.length - 1} audioUrl="/demo/phone/audio.m4a" names={namesOf(demo)} />
+      </div>
+    </section>
+  );
+}
+
+function Numbers({ evidence: { accented: e } }: { evidence: Evidence }) {
+  const n = landing.numbers, cells = [n.caught(e.caught, e.errors), n.flagged(sum(e.flaggedSeconds, e.seconds)), n.missed(e.errors - e.caught), n.scope(e.clips, e.speakers)];
+  return (
+    <section aria-label={n.label} className="border-y border-ink/12">
+      <dl className="wide grid grid-cols-2 lg:grid-cols-4">
+        {cells.map((c, i) => (
+          <div key={c.name} className={`flex flex-col-reverse justify-end py-7 pr-5 lg:py-9 lg:pl-7 lg:first:pl-0 ${i > 0 ? "lg:border-l lg:border-ink/12" : ""}`}>
+            <dt className="mt-1 max-w-[24ch] text-[0.95rem] leading-snug text-pencil">{c.name}</dt>
+            <dd className="text-[1.6rem] font-medium tracking-[-0.03em] sm:text-[2rem]">{c.value}</dd>
           </div>
         ))}
       </dl>
@@ -185,48 +81,233 @@ function Measured({ evidence }: { evidence: Evidence }) {
   );
 }
 
-function Local() {
+/** Flagged words in the phone interview that both read as if they belonged. */
+const MOMENTS = [69, 97, 132.5, 208.2];
+
+function Problem({ demo }: { demo: Demo }) {
+  const { session } = demo, items = timeline(session);
+  const pairs = MOMENTS.map((at): Pair => {
+    const span = spanAt(session.spans, at), here = items.findIndex((i) => i.type === "span" && i.span === span);
+    /** Agreed words on one side of the flag, up to the next flag or the end of the sentence. */
+    const run = (step: 1 | -1, most: number) => {
+      const words: string[] = [];
+      for (let i = here + step; words.length < most; i += step) {
+        const item = items[i];
+        if (item?.type !== "word" || (step === -1 && /[.?!]$/.test(item.word.text))) break;
+        words.push(item.word.text);
+        if (/[.?!]$/.test(item.word.text)) break;
+      }
+      return (step === 1 ? words : words.reverse()).join(" ");
+    };
+    return { start: Math.max(0, span.start - 1.6), end: span.end + 1.2, before: run(-1, 4), a: textOf(span.a), b: textOf(span.b), after: run(1, 2) };
+  });
   return (
-    <section aria-label={landing.local.label} className="relative isolate flex min-h-svh flex-col overflow-hidden">
-      <Image src="/art/settled.webp" alt="" fill sizes="100vw" className="-z-10 !top-auto !h-[52%] object-fill opacity-90" />
-      <div className={`${EDGE} grid flex-1 content-between gap-10 pt-14 pb-10 lg:pt-20`}>
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
-          <h2 className={`${CLAIM} max-w-[12ch]`}>{landing.local.claim}</h2>
+    <section aria-label={landing.problem.label} className="wide grid gap-x-16 gap-y-10 py-20 lg:grid-cols-[5fr_7fr] lg:py-32">
+      <div>
+        <h2 className={H2}>{landing.problem.claim}</h2>
+        <p className={`${LEAD} mt-5 max-w-[40ch]`}>{landing.problem.line}</p>
+      </div>
+      <Pairs pairs={pairs} audioUrl="/demo/phone/audio.m4a" names={namesOf(demo)} />
+    </section>
+  );
+}
+
+function How({ demo, pause }: { demo: Demo; pause: Demo }) {
+  const { session, peaks } = demo, names = namesOf(demo), copy = landing.how, span = spanAt(session.spans, 97);
+  const items = timeline(session), here = items.findIndex((i) => i.type === "span" && i.span === span);
+  const words = items.slice(here - 3, here + 3).flatMap((i) => (i.type === "word" ? [{ at: i.word.start, a: i.word.text, b: i.word.text, differs: false }] : [{ at: i.span.start, a: textOf(i.span.a), b: textOf(i.span.b), differs: true }]));
+  const box = "rounded-2xl border border-ink/12 bg-sheet p-5 sm:p-6";
+  const pictures: ReactNode[] = [
+    <div key="record" className={box}>
+      <Bars many={wavePath(peaks, 130, 1000, 100)} few={wavePath(peaks, 54, 1000, 100)} className="h-20 w-full" />
+      <p className="mt-3 text-sm text-pencil">{copy.length(spoken(session.durationSeconds))}</p>
+    </div>,
+    <div key="listen" className="grid gap-3 sm:grid-cols-2">
+      {(["a", "b"] as const).map((id) => (
+        <div key={id} className={box}>
+          <p className="text-sm text-pencil">{names[id]}</p>
+          <p className="mt-2 font-serif text-xl leading-snug">{words.map((w) => w[id]).join(" ")}</p>
+        </div>
+      ))}
+    </div>,
+    <div key="compare" className={`${box} overflow-x-auto`}>
+      <ul className="flex w-max gap-1.5">
+        {words.map((w) => (
+          <li key={w.at} className={`rounded-lg px-2.5 py-2 font-serif text-lg leading-snug ${w.differs ? "bg-correction/15 text-correction" : "bg-ink/6"}`}>
+            <span className="block font-mono text-[0.7rem] text-pencil">{clock(w.at)}{(w.at % 1).toFixed(1).slice(1)}</span><span className="block">{w.a}</span><span className="block">{w.b}</span>
+          </li>
+        ))}
+        <li className="hatch grid min-w-32 place-content-center rounded-lg px-3 text-sm"><span className="bg-sheet px-1.5 text-pencil">{copy.quiet}</span></li>
+      </ul>
+    </div>,
+    <ul key="decide" className="grid grid-cols-2 gap-2">
+      {review.keys.slice(0, 5).map(([key, does]) => (
+        <li key={key} className="flex items-center gap-3 rounded-xl border border-ink/12 bg-sheet px-4 py-3 first:col-span-2"><kbd className="grid min-w-9 place-content-center rounded-md border border-ink/25 px-2 py-0.5 font-mono text-sm">{key}</kbd>{does}</li>
+      ))}
+    </ul>,
+    <div key="note" className={box}>
+      <p className="flex gap-2">{copy.formats.map((f) => <span key={f} className="rounded-md border border-ink/20 px-2.5 py-1 text-sm">{f}</span>)}</p>
+      <p className="mt-4 line-clamp-4 font-serif text-lg leading-snug">{methodNote(pause.session)}</p>
+    </div>,
+  ];
+  return (
+    <section aria-label={copy.label} className="border-t border-ink/12">
+      <div className="wide py-20 lg:py-32">
+        <h2 className={`${H2} max-w-[18ch]`}>{copy.claim}</h2>
+        <ol className="relative mt-12 lg:mt-16">
+          <div aria-hidden className="absolute top-3 bottom-3 left-[7px] w-0.5 bg-ink/15"><div className="path h-full bg-correction" /></div>
+          {copy.steps.map((s, i) => (
+            <li key={s.name} className="relative grid items-center gap-x-16 gap-y-6 pb-14 pl-10 last:pb-0 sm:pl-14 lg:grid-cols-[5fr_7fr] lg:pb-20">
+              <span aria-hidden className="absolute top-1.5 left-0 size-4 rounded-full border-2 border-correction bg-paper lg:top-1/2 lg:-mt-12" />
+              <div>
+                <h3 className="text-[1.6rem] leading-tight font-medium tracking-[-0.02em] sm:text-[1.9rem]">{s.name}</h3>
+                <p className="mt-2.5 max-w-[44ch] text-lg text-pencil">{s.line}</p>
+              </div>
+              <div className="min-w-0">{pictures[i]}</div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Silence({ demo, sound }: { demo: Demo; sound: Sound }) {
+  const { session } = demo, span = session.spans.find((s) => s.kind === "no_speech");
+  if (!span) throw new Error("The pause demo has lost its invented sentence");
+  const gap = { start: Math.max(...session.speech.filter((s) => s.end <= span.start + 0.3).map((s) => s.end)), end: Math.min(...session.speech.filter((s) => s.start >= span.end).map((s) => s.start)) };
+  const byA = span.a.length > 0, copy = landing.silence, words = session.agreed;
+  return (
+    <section aria-label={copy.label} className="wide pb-20 lg:pb-32">
+      <div className="mb-10 grid gap-x-16 gap-y-5 lg:mb-12 lg:grid-cols-[7fr_5fr] lg:items-end">
+        <h2 className={`${H2} max-w-[17ch]`}>{copy.claim((gap.end - gap.start).toFixed(1))}</h2>
+        <p className={`${LEAD} max-w-[44ch]`}>{copy.line}</p>
+      </div>
+      <Quiet from={sound.from} to={sound.to} gap={gap} phrase={textOf(byA ? span.a : span.b)} name={shortName(byA ? session.recognisers.a : session.recognisers.b)}
+        before={textOf(words.filter((w) => w.end <= gap.start).slice(-4))} after={textOf(words.filter((w) => w.start >= gap.end - 0.3).slice(0, 4))} wave={{ many: strokes(sound, 230).quiet, few: strokes(sound, 72).quiet }} audioUrl="/demo/pause/audio.m4a" />
+    </section>
+  );
+}
+
+function Review({ recordings }: { recordings: Array<{ href: string; name: string; demo: Demo }> }) {
+  const copy = landing.review;
+  return (
+    <section aria-label={copy.label} className="day">
+      <div className="wide py-20 lg:py-32">
+        <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[7fr_5fr] lg:items-end">
+          <h2 className={`${H2} max-w-[14ch]`}>{copy.claim}</h2>
+          <p className={`${LEAD} max-w-[44ch]`}>{copy.line}</p>
+        </div>
+        <Link href="/s/demo-phone?at=205" className="mt-10 rise block overflow-hidden rounded-[1.25rem] border border-ink/15 shadow-[0_40px_80px_-40px_rgb(32_33_35/0.35)] lg:mt-14"><Image src={shot} alt={copy.alt} sizes="(min-width: 86rem) 80rem, 95vw" className="w-full" /></Link>
+        <h3 className="mt-14 text-lg text-pencil">{copy.recordings}</h3>
+        <ul className="mt-3 border-t border-ink/15">
+          {recordings.map(({ href, name, demo: { session } }) => {
+            const hear = coveredSeconds(session.spans, session.durationSeconds), share = (100 * hear) / session.durationSeconds;
+            return (
+              <li key={href} className="border-b border-ink/15">
+                <Link href={href} className="group grid items-center gap-x-8 gap-y-3 py-5 sm:grid-cols-[1.3fr_1.6fr_auto]">
+                  <span className="text-xl font-medium tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">{name}</span>
+                  <span className="h-2.5 overflow-hidden rounded-full bg-ink/12"><span className="grow block h-full rounded-full bg-correction" style={{ width: `${share}%` }} /></span>
+                  <span className="text-pencil tabular-nums sm:min-w-56 sm:text-right">{partOf(hear, session.durationSeconds)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-4 max-w-[60ch] text-pencil">{copy.noisy}</p>
+      </div>
+    </section>
+  );
+}
+
+function Measured({ evidence: { accented: e } }: { evidence: Evidence }) {
+  const copy = landing.evidence, missed = e.errors - e.caught, per = (r: { errors: number; words: number }) => (100 * r.errors) / r.words;
+  const bars = [
+    { name: copy.errors, part: e.caught / e.errors, first: copy.caught(e.caught), second: copy.missed(missed), tone: "bg-editor", rest: "bg-correction" },
+    { name: copy.audio, part: e.flaggedSeconds / e.seconds, first: copy.flagged(spoken(e.flaggedSeconds)), second: copy.rest(spoken(e.seconds - e.flaggedSeconds)), tone: "bg-correction", rest: "bg-ink/20" },
+  ];
+  const rows = [{ name: copy.rows.a, value: per(e.a) }, { name: copy.rows.b, value: per(e.b) }, { name: copy.rows.settled, value: per(e.settled) }];
+  return (
+    <section aria-label={copy.label} className="border-t border-ink/12">
+      <div className="wide grid gap-x-20 gap-y-14 py-20 lg:grid-cols-[1fr_1fr] lg:py-32">
+        <div>
+          <h2 className={H2}>{copy.title(sum(e.caught, e.errors), sum(missed, e.errors))}</h2>
+          <p className={`${LEAD} mt-5 max-w-[44ch]`}>{copy.line(e.clips, e.speakers)}</p>
+          <Link href="/evidence" className={`${more} mt-4 text-lg`}>{copy.more}<ArrowRight /></Link>
+        </div>
+        <div className="space-y-12">
+          {bars.map((b) => (
+            <div key={b.name}>
+              <p className="text-lg font-medium">{b.name}</p>
+              <div className="grow mt-3 flex h-12 gap-1"><span className={`rounded-l-lg ${b.tone}`} style={{ width: `${100 * b.part}%` }} /><span className={`flex-1 rounded-r-lg ${b.rest}`} /></div>
+              <p className="mt-2 flex justify-between text-pencil"><span>{b.first}</span><span>{b.second}</span></p>
+            </div>
+          ))}
           <div>
-            <Line>{landing.local.line}</Line>
-            <p className="mt-2 flex flex-wrap gap-x-7 text-lg sm:text-[1.45rem]"><Link href="/docs#local" className={quiet}>{landing.local.how}</Link><Link href="/local" className={quiet}>{landing.local.open}</Link></p>
+            <p className="text-lg font-medium">{copy.rate}</p>
+            <dl className="mt-2">
+              {rows.map((r) => (
+                <div key={r.name} className="grid grid-cols-[1fr_auto] items-baseline gap-4 border-b border-ink/12 py-3"><dt className="text-pencil">{r.name}</dt><dd className="text-2xl font-medium tabular-nums">{r.value.toFixed(1)}</dd></div>
+              ))}
+            </dl>
+            <p className="mt-3 text-sm text-pencil">{copy.ideal}</p>
           </div>
         </div>
-        <pre className="max-w-full overflow-x-auto justify-self-start bg-paper/90 p-4 font-mono text-[0.72rem] leading-relaxed whitespace-pre-wrap sm:p-8 sm:text-lg sm:whitespace-pre">{readLocalRun()}</pre>
       </div>
-      <footer className="bg-paper">
-        <div className={`${EDGE} flex flex-wrap items-center justify-between gap-x-8 py-2`}>
-          <p>{landing.footer.built}</p>
-          <p className="flex gap-7"><Link href="/docs" className={quiet}>{nav.links.docs}</Link><a href={landing.footer.repo} className={quiet}>{landing.footer.source}</a></p>
+    </section>
+  );
+}
+
+function Local() {
+  const copy = landing.local;
+  return (
+    <section aria-label={copy.label} className="border-t border-ink/12">
+      <div className="wide py-20 lg:py-32">
+        <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[7fr_5fr] lg:items-end">
+          <h2 className={`${H2} max-w-[15ch]`}>{copy.claim}</h2>
+          <p className={`${LEAD} max-w-[44ch]`}>{copy.line}</p>
         </div>
-      </footer>
+        <div className="mt-12 grid gap-4 lg:mt-14 lg:grid-cols-[4fr_4fr_6fr]">
+          {[copy.cloud, copy.own].map((w) => (
+            <div key={w.name} className="rounded-2xl border border-ink/12 p-6">
+              <h3 className="text-xl font-medium">{w.name}</h3>
+              <ol className="mt-4 space-y-3">
+                {w.steps.map((s) => <li key={s} className="grid grid-cols-[1rem_1fr] gap-2.5 text-pencil"><span aria-hidden className={`mt-[0.6em] size-1.5 rounded-full ${w === copy.own ? "bg-editor" : "bg-correction"}`} />{s}</li>)}
+              </ol>
+            </div>
+          ))}
+          <pre className="overflow-x-auto rounded-2xl bg-sheet p-5 font-mono text-[0.72rem] leading-[1.75] text-ink/90 sm:p-6 sm:text-[0.78rem]">{readLocalRun()}</pre>
+        </div>
+        <p className="mt-6 flex flex-wrap gap-x-8"><Link href="/docs#local" className={more}>{copy.how}</Link><Link href="/privacy" className={more}>{copy.privacy}</Link></p>
+      </div>
     </section>
   );
 }
 
 export default function Home() {
-  const phone = readDemo("phone");
+  const phone = readDemo("phone"), pause = readDemo("pause"), long = readDemo("long"), evidence = readEvidence(), sound = readSound();
   return (
     <div className="night">
-      <Hero demo={phone} />
+      <Hero demo={phone} sound={sound.phone} />
+      <Numbers evidence={evidence} />
       <Problem demo={phone} />
-      <Disagreement demo={phone} />
-      <Silence demo={readDemo("pause")} />
-      <Queue demo={readDemo("long")} />
-      <section aria-label={landing.note.label} className={`${EDGE} grid h-svh min-h-[42rem] grid-rows-[auto_minmax(0,1fr)] gap-8 pt-12 lg:grid-cols-2 lg:grid-rows-1 lg:gap-16 lg:pt-0`}>
-        <div className="flex flex-col justify-between gap-5 lg:py-20">
-          <h2 className="loud text-[clamp(2.7rem,6.6vw,7.4rem)]">{landing.note.claim}</h2>
-          <Line>{landing.note.line}</Line>
-        </div>
-        <Note first={methodNote(phone.session)} lines={textParagraphs(phone.session).slice(-3)} />
-      </section>
-      <Measured evidence={readEvidence()} />
+      <How demo={phone} pause={pause} />
+      <Silence demo={pause} sound={sound.pause} />
+      <Review recordings={[{ href: "/s/demo-pause", name: demos["demo-pause"].title, demo: pause }, { href: "/s/demo-phone", name: demos["demo-phone"].title, demo: phone }, { href: "/s/demo-long", name: demos["demo-long"].title, demo: long }]} />
+      <Measured evidence={evidence} />
       <Local />
+      <section className="border-t border-ink/12">
+        <div className="wide flex flex-wrap items-end justify-between gap-x-12 gap-y-8 py-24 lg:py-36">
+          <div>
+            <h2 className="claim text-[clamp(2.6rem,6.1vw,5.5rem)]">{landing.end.claim}</h2>
+            <p className={`${LEAD} mt-4`}>{landing.end.line}</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/new" className={`${button} bg-ink text-paper hover:bg-ink/85`}>{landing.hero.useOwn}</Link>
+            <Link href="/s/demo-phone?at=205" className={`${button} border border-ink/25 hover:border-ink/60`}>{landing.hero.openDemo}</Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

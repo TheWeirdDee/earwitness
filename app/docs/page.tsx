@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cell, link, Page, Part, Table } from "@/components/docs/Prose";
 import { Caret, DeleteLoop } from "@/components/review/marks";
-import { docs as copy, landing } from "@/content/copy";
+import { docs as copy, footer } from "@/content/copy";
 
 export const metadata: Metadata = { title: copy.title };
 
@@ -53,7 +53,7 @@ export default function DocsPage() {
             <tr key={c.name}><td className={cell}><a className={link} href={c.href}>{c.name}</a></td><td className={cell}>{c.use}</td><td className={`${cell}`}>{c.licence}</td></tr>
           ))}
         </Table>
-        <p className="mt-6 text-lg">{copy.creditsRest} <a className={link} href={landing.footer.repo}>{landing.footer.source}</a></p>
+        <p className="mt-6 text-lg">{copy.creditsRest} <a className={link} href={footer.repo.href}>{footer.repo.name}</a></p>
         <p className="mt-2 text-lg">{copy.built}</p>
       </Part>
     </Page>

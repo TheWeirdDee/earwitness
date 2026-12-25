@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f6f1e7;
-  --color-sheet: #fbf8f1;
-  --color-ink: #1b1a17;
-  --color-correction: #c0301d;
-  --color-editor: #2b4c9b;
-  --color-graphite: #8a857a;
-  --color-pencil: #625d53;
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --color-paper: #f8f7f3;
+  --color-sheet: #ffffff;
+  --color-ink: #202123;
+  --color-correction: #b83b31;
+  --color-editor: #245e84;
+  --color-graphite: #85868c;
+  --color-pencil: #5f6168;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
@@ -42,75 +42,105 @@
   }
 }
 
-/* The home page. The same tokens, turned to night, so every shared part follows. */
+/* The home page. The same tokens, turned dark, so every shared part follows. */
 html:has(.night) {
-  background: #0c0a09;
+  background: #101116;
 }
 body:has(.night) {
-  --color-paper: #0c0a09;
-  --color-sheet: #171311;
-  --color-ink: #f6f1e7;
-  --color-pencil: #b3aa9c;
-  --color-graphite: #6f675c;
-  --color-correction: #ff4a2b;
-  --color-editor: #8fb0ff;
+  --color-paper: #101116;
+  --color-sheet: #181a20;
+  --color-ink: #f6f4ef;
+  --color-pencil: #a8a9b1;
+  --color-graphite: #6c6e78;
+  --color-correction: #e96a55;
+  --color-editor: #72c3b4;
   background: var(--color-paper);
   color: var(--color-ink);
 }
-body:has(.night) > header {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 20;
-  border-color: transparent;
+
+/* One lit section inside it: the review, on the paper it is really on. */
+.day {
+  --color-paper: #f8f7f3;
+  --color-sheet: #ffffff;
+  --color-ink: #202123;
+  --color-pencil: #5f6168;
+  --color-graphite: #85868c;
+  --color-correction: #b83b31;
+  --color-editor: #245e84;
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
-body:has(.night) > header nav {
-  max-width: 110rem;
+@utility wide {
+  width: 100%;
+  max-width: 86rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 3.4vw, 3rem);
 }
 
-/* Claims on the home page. */
-@utility loud {
-  font-weight: 600;
-  font-stretch: 94%;
-  line-height: 0.93;
-  letter-spacing: -0.045em;
+@utility claim {
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
-/* A red band behind flagged words, and the line through struck ones. Both are drawn as you reach them. */
-.band {
-  padding: 0.02em 0.12em;
-  background: linear-gradient(#c0301d, #c0301d) no-repeat 0 0 / 100% 100%;
-  color: #f6f1e7;
+/* The tape under the headline. --t is the moment at the line, in seconds, and the only thing that moves. */
+.tape {
+  --pps: 172px;
+  width: calc(var(--length) * var(--pps));
+  transform: translate3d(calc((var(--from) - var(--t)) * var(--pps)), 0, 0);
 }
-.strike {
-  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 100% 0.075em;
+@media (min-width: 64rem) {
+  .tape {
+    --pps: 236px;
+  }
 }
-@keyframes draw {
-  from { background-size: 0 100%; }
+.said {
+  opacity: 0;
+  transform: translateY(var(--rise, 0.6rem));
+  transition: opacity 0.22s ease-out, transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-@keyframes rule {
-  from { background-size: 0 0.075em; }
+.said[data-on] {
+  opacity: 1;
+  transform: none;
 }
-@keyframes sound {
-  from { clip-path: inset(0 100% 0 0); }
+@media (prefers-reduced-motion: reduce) {
+  .said {
+    transition: none;
+  }
 }
-.sound {
-  animation: sound 1.9s cubic-bezier(0.3, 0, 0.2, 1) both;
-}
+
+/* A line that fills as its steps go by. Without scroll timelines it is simply full. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .band {
-      animation: draw linear both;
+    .path {
+      transform-origin: top;
+      animation: fill linear both;
       animation-timeline: view();
-      animation-range: entry 100% cover 18%;
+      animation-range: cover 28% cover 72%;
     }
-    .strike {
-      animation: rule linear both;
+    .rise {
+      animation: rise linear both;
       animation-timeline: view();
-      animation-range: entry 100% cover 60%;
+      animation-range: entry 0% entry 55%;
+    }
+    .grow {
+      transform-origin: left;
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 38%;
     }
   }
+}
+@keyframes fill {
+  from { transform: scaleY(0); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(3rem); }
+}
+@keyframes grow {
+  from { transform: scaleX(0); }
 }
 
 /* The word being spoken. */
