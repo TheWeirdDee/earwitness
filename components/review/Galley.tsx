@@ -132,12 +132,15 @@ export function Galley({ root, session, selected, player, onSelect }: Props) {
     const go = (smooth: boolean) => reveal(root.current?.querySelector(`[data-span="${selected}"]`), smooth);
     if (!first.current) return go(true);
     // The first time, wait for the typeface. The lines break differently once it arrives.
-    let here = true;
+    // Someone who has already started to scroll, type or search is left where they went.
+    const left = new AbortController();
     first.current = false;
-    void document.fonts.ready.then(() => here && go(false));
-    return () => {
-      here = false;
-    };
+    for (const act of ["wheel", "touchmove", "pointerdown", "keydown", "input"]) addEventListener(act, () => left.abort(), { passive: true, signal: left.signal });
+    void document.fonts.ready.then(() => {
+      if (!left.signal.aborted) go(false);
+      left.abort();
+    });
+    return () => left.abort();
   }, [root, selected]);
 
   const open = (target: EventTarget) => {
