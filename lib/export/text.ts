@@ -77,11 +77,14 @@ export function toSrt(session: Session): string {
     else cues.push([word]);
   }
   let reach = 0;
+  const least = Math.min(LEAST, session.durationSeconds / Math.max(1, cues.length));
+  /** The latest a cue may begin and still leave every cue after it some time before the recording ends. */
+  const latest = (i: number) => session.durationSeconds - least * (cues.length - i);
   return cues.map((cue, i) => {
-    const start = Math.max(reach, Math.min(cue[0]?.start ?? 0, session.durationSeconds - LEAST));
+    const start = Math.max(reach, Math.min(cue[0]?.start ?? 0, latest(i)));
     // A cue stays up long enough to be read, unless the next one is already due.
-    const next = cues[i + 1]?.[0]?.start ?? session.durationSeconds, spoken = Math.max(...cue.map((w) => w.end));
-    const end = Math.max(start + LEAST, Math.min(Math.max(spoken, start + SHORTEST), next));
+    const next = Math.min(cues[i + 1]?.[0]?.start ?? session.durationSeconds, latest(i + 1)), spoken = Math.max(...cue.map((w) => w.end));
+    const end = Math.max(start + least, Math.min(Math.max(spoken, start + SHORTEST), next));
     reach = end;
     return `${i + 1}\n${srtTime(start)} --> ${srtTime(end)}\n${wrap(cue.map((w) => w.text)).join("\n")}\n`;
   }).join("\n");

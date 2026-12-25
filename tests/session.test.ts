@@ -128,3 +128,15 @@ describe("exports", () => {
     expect([bytes[0], bytes[1]]).toEqual([0x50, 0x4b]);
   });
 });
+
+describe("captions at the very end of a recording", () => {
+  const times = (srt: string) => [...srt.matchAll(/(\d\d):(\d\d):(\d\d),(\d{3})/g)].map(([, h, m, sec, ms]) => Number(h) * 3600 + Number(m) * 60 + Number(sec) + Number(ms) / 1000);
+  it.each([1, 40, 400])("keeps a typed correction of %i words inside the recording, in order", (count) => {
+    const made = session(say("so that is", 58.6), say("so that was", 58.6), [{ start: 0, end: 60 }]);
+    const decision: Decision = { kind: "typed", text: Array.from({ length: count }, (_, i) => `word${i}`).join(" ") };
+    const found = times(toSrt({ ...made, spans: made.spans.map((x) => ({ ...x, start: 59.9, end: 60, decision })) }));
+    expect(found.length).toBeGreaterThan(0);
+    expect(Math.max(...found)).toBeLessThanOrEqual(60);
+    expect(found).toEqual([...found].sort((x, y) => x - y));
+  });
+});
