@@ -11,7 +11,7 @@ const kinds = (a: Word[], b: Word[]) => align(a, b).map((o) => o.op);
 describe("normalise", () => {
   it.each([
     ["Hello,", "hello"], ["can't", "can not"], ["they\u2019re", "they are"], ["42", "forty two"], ["100", "one hundred"],
-    ["101", "101"], ["twenty-one", "twenty one"], ["1,200", "1200"], ["3.5", "3.5"], ["5%", "five percent"], ["\u2014", ""],
+    ["101", "101"], ["twenty-one", "twenty one"], ["1,200", "1200"], ["3.5", "3.5"], ["5%", "five percent"], ["\u2014", ""], ["1st", "first"], ["21st", "twenty first"], ["30th", "thirtieth"], ["2nd,", "second"],
   ])("%s", (input, out) => expect(normalise(input)).toBe(out));
 });
 

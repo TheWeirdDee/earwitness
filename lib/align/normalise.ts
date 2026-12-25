@@ -15,6 +15,15 @@ const ONES = [
 ];
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 
+const ORDINALS: Readonly<Record<string, string>> = {
+  one: "first", two: "second", three: "third", five: "fifth", eight: "eighth", nine: "ninth", twelve: "twelfth",
+};
+
+function ordinal(n: number): string {
+  const words = numberToWords(n).split(" "), last = words.pop() ?? "";
+  return [...words, ORDINALS[last] ?? (last.endsWith("y") ? `${last.slice(0, -1)}ieth` : `${last}th`)].join(" ");
+}
+
 function numberToWords(n: number): string {
   if (n < 20) return ONES[n] ?? "";
   if (n === 100) return "one hundred";
@@ -38,6 +47,20 @@ export function normalise(word: string): string {
     .split(/[-\u2010-\u2015/\s]+/)
     .map((part) => part.replace(/[^\p{L}\p{N}\u0000]/gu, "").replace(/\u0000/g, "."))
     .filter((part) => part.length > 0)
-    .map((part) => (/^\d{1,3}$/.test(part) && Number(part) <= 100 ? numberToWords(Number(part)) : part))
+    .map((part) => {
+      const n = parseInt(part, 10);
+      if (/^\d{1,3}$/.test(part) && n <= 100) return numberToWords(n);
+      return /^\d{1,3}(st|nd|rd|th)$/.test(part) && n <= 100 ? ordinal(n) : part;
+    })
+    .join(" ");
+}
+
+const NUMBERS = new Set([...ONES, ...TENS.filter(Boolean), "hundred", "thousand", "million", "billion", "half", "percent"]);
+const NEGATIONS = new Set(["not", "no", "never", "none", "nothing", "nobody", "neither", "nor", "without"]);
+
+/** The numbers and negations in a reading, in order. Two readings that differ here never differ trivially. */
+export function weightyTokens(text: string): string {
+  return text.split(/\s+/).flatMap((w) => normalise(w).split(" "))
+    .filter((t) => NUMBERS.has(t) || NEGATIONS.has(t) || /\d/.test(t) || (t.endsWith("th") && NUMBERS.has(t.slice(0, -2))))
     .join(" ");
 }

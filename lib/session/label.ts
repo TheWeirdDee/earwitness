@@ -1,3 +1,4 @@
+import { weightyTokens } from "../align/normalise";
 import { sortDisputes, type Dispute } from "../sorter/sorter";
 import type { Span, Word } from "../types";
 import { textOf } from "./settle";
@@ -10,6 +11,13 @@ export function disputesOf(spans: readonly Span[], agreed: readonly Word[]): Dis
     before: textOf(agreed.filter((w) => w.start < s.start).slice(-CONTEXT)),
     after: textOf(agreed.filter((w) => w.start >= s.start).slice(0, CONTEXT)),
   }));
+}
+
+/** Code has the last word: a changed number or negation, or a run of missing words, is never trivial. */
+export function guard(span: Pick<Span, "a" | "b">, label: Span["label"]): Span["label"] {
+  if (label !== "trivial") return label;
+  const a = textOf(span.a), b = textOf(span.b);
+  return weightyTokens(a) !== weightyTokens(b) || Math.abs(span.a.length - span.b.length) > 3 ? "substantive" : label;
 }
 
 /** Tags disputes. Any failure leaves the rest untagged, and review works the same without tags. */
@@ -26,5 +34,5 @@ export async function labelSpans(
   } catch (error) {
     console.warn("sorter stopped:", error instanceof Error ? error.message : "unknown");
   }
-  return spans.map((s) => ({ ...s, label: s.kind === "disputed" ? (labels.get(s.id) ?? null) : null }));
+  return spans.map((s) => ({ ...s, label: s.kind === "disputed" ? guard(s, labels.get(s.id) ?? null) : null }));
 }
