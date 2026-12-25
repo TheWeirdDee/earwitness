@@ -126,6 +126,25 @@ test("an hour with 648 flags opens, and 40:00 is found", async ({ page }) => {
   expect(Math.abs(Number(await found.getAttribute("data-t")) - 2400)).toBeLessThan(15);
 });
 
+test("a search keeps its place when the typeface arrives late", async ({ page }) => {
+  let arrive = () => {};
+  const late = new Promise<void>((done) => { arrive = done; });
+  await page.route("**/*.woff2", async (route) => {
+    await late;
+    await route.continue();
+  });
+  await page.goto("/s/demo-long", { waitUntil: "commit" });
+  const find = page.getByRole("textbox", { name: "Find a word or a time" });
+  await page.locator("[data-span]").first().waitFor();
+  await find.fill("40:00");
+  await find.press("Enter");
+  const found = page.locator("[data-found]").first();
+  await expect(found).toBeInViewport();
+  arrive();
+  await page.waitForTimeout(3000);
+  await expect(found).toBeInViewport();
+});
+
 test("the three files download with what they should hold", async ({ page }) => {
   await open(page, "demo-pause");
   await page.getByRole("link", { name: "Export" }).first().click();

@@ -81,15 +81,32 @@ const Block = memo(function Block({ paragraph, selected }: { paragraph: Paragrap
   });
 });
 
-/** Brings something into the open part of the page, and leaves the page alone if it is already there. */
-export function reveal(element: Element | null | undefined, smooth = true) {
-  if (!element) return;
+function bring(element: Element, smooth: boolean) {
   const wide = window.matchMedia("(min-width: 64rem)").matches, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // On a phone the readings slide up over the page, so what counts as visible ends where they begin.
   const sheet = document.querySelector("aside")?.getBoundingClientRect().top ?? window.innerHeight;
   const box = element.getBoundingClientRect(), top = wide ? 220 : 150, bottom = wide ? window.innerHeight * 0.82 : sheet - 12;
   if (box.height > 0 && box.top >= top && box.bottom <= bottom) return;
   element.scrollIntoView({ block: wide ? "center" : "start", behavior: smooth && !still ? "smooth" : "auto" });
+}
+
+let watching = new AbortController();
+
+/**
+ * Brings something into the open part of the page, and leaves the page alone if it is already there.
+ * Lines can break differently while the page is still moving, when the typeface or the counts arrive,
+ * so it looks again when the movement ends and when a typeface comes in.
+ * Someone who has started to scroll, type or search in the meantime is left where they went.
+ */
+export function reveal(element: Element | null | undefined, smooth = true) {
+  watching.abort();
+  if (!element) return;
+  const { signal } = watching = new AbortController(), mine = watching, moving = Date.now();
+  const again = () => bring(element, false);
+  for (const act of ["wheel", "touchmove", "pointerdown", "keydown", "input"]) addEventListener(act, () => mine.abort(), { passive: true, signal });
+  addEventListener("scrollend", () => Date.now() - moving < 4000 && again(), { capture: true, signal });
+  document.fonts.addEventListener("loadingdone", again, { signal });
+  bring(element, smooth);
 }
 
 interface Props {
@@ -129,18 +146,8 @@ export function Galley({ root, session, selected, player, onSelect }: Props) {
 
   const first = useRef(true);
   useEffect(() => {
-    const go = (smooth: boolean) => reveal(root.current?.querySelector(`[data-span="${selected}"]`), smooth);
-    if (!first.current) return go(true);
-    // The first time, wait for the typeface. The lines break differently once it arrives.
-    // Someone who has already started to scroll, type or search is left where they went.
-    const left = new AbortController();
+    reveal(root.current?.querySelector(`[data-span="${selected}"]`), !first.current);
     first.current = false;
-    for (const act of ["wheel", "touchmove", "pointerdown", "keydown", "input"]) addEventListener(act, () => left.abort(), { passive: true, signal: left.signal });
-    void document.fonts.ready.then(() => {
-      if (!left.signal.aborted) go(false);
-      left.abort();
-    });
-    return () => left.abort();
   }, [root, selected]);
 
   const open = (target: EventTarget) => {
