@@ -7,7 +7,7 @@ import type { Session, Span } from "./types";
 
 export interface Demo { session: Session; peaks: Uint8Array }
 
-const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
+const read = (file: string) => readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), file), "utf8");
 
 /** Demo sessions, evidence and terminal output are read when the site is built, so no page repeats a number by hand. */
 export function readDemo(name: "long" | "pause" | "phone"): Demo {
