@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { landing, site } from "@/content/copy";
+import { SITE } from "@/lib/site";
 import { fonts } from "./fonts";
 import "./globals.css";
 
-
 export const metadata: Metadata = {
-  metadataBase: new URL("https://earwitness-three.vercel.app"),
+  metadataBase: new URL(SITE),
   title: { default: `${site.name}. ${site.line}`, template: `%s | ${site.name}` },
   description: `${site.line} ${landing.hero.line}`,
   openGraph: { title: site.name, description: site.line, type: "website" },

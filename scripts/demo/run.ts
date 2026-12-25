@@ -7,14 +7,15 @@ import { z } from "zod";
 import { UPLOAD_TYPES } from "../../lib/api";
 import { MAX_SECONDS, PART_SECONDS } from "../../lib/audio/plan";
 import { convert } from "../../lib/audio/prepare";
-import { sessionSchema } from "../../lib/server/schema";
+import { sessionSchema } from "../../lib/schema";
+import { SITE } from "../../lib/site";
 
 /** What the site answers is checked before it is used, like any other input. */
 const listening = z.object({ state: z.literal("listening"), parts: z.array(z.unknown()).min(1).max(MAX_SECONDS / PART_SECONDS) });
 const finished = z.object({ state: z.literal("ready"), session: sessionSchema, peaks: z.base64() });
 
 const [where, file = "", out = ""] = process.argv.slice(2);
-const site = where === "live" ? "https://earwitness-three.vercel.app" : "http://localhost:3000";
+const site = where === "live" ? SITE : "http://localhost:3000";
 const began = performance.now();
 const took = () => `${((performance.now() - began) / 1000).toFixed(0)} s`;
 const id = randomBytes(16).toString("hex"), extension = path.extname(file).slice(1).toLowerCase();

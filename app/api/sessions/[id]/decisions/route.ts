@@ -1,6 +1,6 @@
 import { BlobError, BlobPreconditionFailedError, del } from "@vercel/blob";
 import { fail, failWith, ok } from "@/lib/server/respond";
-import { progressSchema, sessionSchema } from "@/lib/server/schema";
+import { progressSchema, sessionSchema } from "@/lib/schema";
 import { openSession, paths, readJson, readVersioned, wasDeleted, writeIfUnchanged } from "@/lib/server/store";
 import { fits, merge } from "@/lib/session/progress";
 import type { SpanKind } from "@/lib/types";

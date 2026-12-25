@@ -11,7 +11,7 @@ import { convert, pcmSeconds, UnreadableAudio } from "@/lib/audio/prepare";
 import { giveBack, takeMinutes } from "@/lib/server/budget";
 import { once } from "@/lib/server/once";
 import { fail, failWith, ok } from "@/lib/server/respond";
-import { SESSION_ID, type Manifest } from "@/lib/server/schema";
+import { SESSION_ID, type Manifest } from "@/lib/schema";
 import { create, deleteSession, exists, findOriginal, openSession, paths } from "@/lib/server/store";
 
 export const maxDuration = 300;

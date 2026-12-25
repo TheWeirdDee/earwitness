@@ -1,26 +1,14 @@
-export type RecogniserId = "a" | "b";
-export interface Word { text: string; start: number; end: number; confidence: number | null }
-export interface SpeechSegment { start: number; end: number }
-export type SpanKind = "disputed" | "no_speech" | "unheard";
-export type SorterLabel = "trivial" | "substantive";
-export type Decision =
-  | { kind: "keep"; reading: RecogniserId }
-  | { kind: "typed"; text: string }
-  | { kind: "nothing_said" };
+import type { z } from "zod";
+import type { decisionSchema, progressSchema, sessionSchema } from "./schema";
 
-export interface Span {
-  id: string; kind: SpanKind; start: number; end: number;
-  a: Word[]; b: Word[];
-  label: SorterLabel | null; decision: Decision | null; listenedSeconds: number;
-}
-
+/** The shapes live in schema.ts, which also checks them. These are their names. */
+export type Session = z.infer<typeof sessionSchema>;
+export type Span = Session["spans"][number];
+export type Word = Session["agreed"][number];
+export type SpeechSegment = Session["speech"][number];
+export type Decision = z.infer<typeof decisionSchema>;
 /** What a person has done to a session so far, by span. */
-export type Progress = Record<string, { decision: Decision | null; listenedSeconds: number }>;
-
-export interface Session {
-  id: string; source: "cloud" | "local" | "demo";
-  durationSeconds: number;
-  recognisers: { a: string; b: string; vad: string };
-  speech: SpeechSegment[]; agreed: Word[]; spans: Span[];
-  expiresAt: string | null; createdAt: string;
-}
+export type Progress = z.infer<typeof progressSchema>;
+export type SpanKind = Span["kind"];
+export type SorterLabel = NonNullable<Span["label"]>;
+export type RecogniserId = "a" | "b";

@@ -3,7 +3,7 @@ import { failWith, ok } from "@/lib/server/respond";
 import { deleteSession, openSession } from "@/lib/server/store";
 
 export const maxDuration = 300;
-/** No session is ever kept longer than seven days, whatever its files say. */
+/** The longest anyone can choose is seven days. A day on top covers the upload, which is a little older than its session. */
 const DAY = 86_400_000, LONGEST = 8 * DAY;
 
 /** Once a day: erase expired sessions and uploads nobody finished. */

@@ -1,6 +1,6 @@
 import type { SessionState } from "@/lib/api";
 import { fail, failWith, ok } from "@/lib/server/respond";
-import { progressSchema, SESSION_ID, sessionSchema } from "@/lib/server/schema";
+import { progressSchema, SESSION_ID, sessionSchema } from "@/lib/schema";
 import { deleteSession, exists, findOriginal, openSession, paths, readJson, signedUrl } from "@/lib/server/store";
 
 export async function GET(_: Request, { params }: RouteContext<"/api/sessions/[id]">) {

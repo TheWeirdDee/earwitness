@@ -19,9 +19,3 @@ export function srtTime(seconds: number): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${two(Math.floor(ms / 3_600_000))}:${two(Math.floor(ms / 60_000) % 60)}:${two(Math.floor(ms / 1000) % 60)},${String(ms % 1000).padStart(3, "0")}`;
 }
-
-export const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
-
-/** "31 of 58 minutes". A short recording needs its seconds: "13 s of 52 s". */
-export const partOf = (seconds: number, total: number) =>
-  total < 180 ? `${spoken(seconds)} of ${spoken(total)}` : `${minutes(seconds)} of ${minutes(total)} minutes`;

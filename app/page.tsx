@@ -28,7 +28,7 @@ const SECTION = "border-t border-ink/12 py-12 lg:py-16";
 const more = "inline-flex min-h-11 items-center gap-1.5 underline decoration-ink/40 underline-offset-[5px] hover:decoration-ink";
 
 const namesOf = ({ session }: Demo) => ({ a: shortName(session.recognisers.a), b: shortName(session.recognisers.b) });
-const sum = (n: number, of: number) => ((100 * n) / of).toFixed(0);
+const percent = (n: number, of: number) => ((100 * n) / of).toFixed(0);
 
 /** The hero plays one sentence of the phone interview, from its first word to its last. */
 const SENTENCE = { from: 203.1, to: 206.97 };
@@ -90,7 +90,7 @@ function Hero({ demo, sound }: { demo: Demo; sound: Sound }) {
 }
 
 function Numbers({ evidence: { accented: e } }: { evidence: Evidence }) {
-  const n = landing.numbers, cells = [n.caught(e.caught, e.errors, sum(e.caught, e.errors)), n.flagged(sum(e.flaggedSeconds, e.seconds)), n.missed(e.errors - e.caught), n.scope(e.clips, e.speakers)];
+  const n = landing.numbers, cells = [n.caught(e.caught, e.errors, percent(e.caught, e.errors)), n.flagged(percent(e.flaggedSeconds, e.seconds)), n.missed(e.errors - e.caught), n.scope(e.clips, e.speakers)];
   return (
     <section aria-label={n.label} className="border-t border-ink/12 bg-sheet">
       <dl className="wide grid grid-cols-2 lg:grid-cols-4">
@@ -249,7 +249,7 @@ function Measured({ evidence: { accented: e } }: { evidence: Evidence }) {
   return (
     <section aria-label={copy.label} className={SECTION}>
       <div className="wide">
-        <Head claim={copy.title(sum(e.caught, e.errors), sum(missed, e.errors))} line={copy.line(e.clips, e.speakers)} />
+        <Head claim={copy.title(percent(e.caught, e.errors), percent(missed, e.errors))} line={copy.line(e.clips, e.speakers)} />
         <div data-rise className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-2">
           <Cells caught={e.caught} missed={missed} more />
           <div>

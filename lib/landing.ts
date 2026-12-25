@@ -2,14 +2,17 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { evidenceSchema, type Evidence } from "./evidence";
-import { sessionSchema } from "./server/schema";
+import { sessionSchema } from "./schema";
 import type { Session, Span } from "./types";
 
 export interface Demo { session: Session; peaks: Uint8Array }
 
 const read = (file: string) => readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), file), "utf8");
 
-/** Demo sessions, evidence and terminal output are read when the site is built, so no page repeats a number by hand. */
+/**
+ * Demo sessions, evidence and terminal output are read when the site is built, so their numbers can't go stale.
+ * The few that content/copy.ts writes in words are checked against the same files by tests/copy.test.ts.
+ */
 export function readDemo(name: "long" | "pause" | "phone"): Demo {
   const file = JSON.parse(read(`public/demo/${name}/session.json`)) as { session: unknown; peaks: string };
   return { session: sessionSchema.parse(file.session), peaks: Uint8Array.from(Buffer.from(file.peaks, "base64")) };

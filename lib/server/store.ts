@@ -1,6 +1,6 @@
 import { BlobError, BlobNotFoundError, del, get, head, issueSignedToken, list, presignUrl, put } from "@vercel/blob";
 import type { z } from "zod";
-import { manifestSchema, SESSION_ID, type Manifest } from "./schema";
+import { manifestSchema, SESSION_ID, type Manifest } from "../schema";
 
 /**
  * Every session lives under s/{id}/. The free plan allows 2,000 writes a month, so audio is one

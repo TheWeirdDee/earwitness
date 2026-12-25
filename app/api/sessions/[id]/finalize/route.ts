@@ -2,7 +2,7 @@ import { del } from "@vercel/blob";
 import { stitch, type Chunk } from "@/lib/align/stitch";
 import { once } from "@/lib/server/once";
 import { fail, failWith, ok } from "@/lib/server/respond";
-import { chunkSchema } from "@/lib/server/schema";
+import { chunkSchema } from "@/lib/schema";
 import { create, deleteSession, exists, findOriginal, openSession, paths, readJson, wasDeleted } from "@/lib/server/store";
 import { buildSpans } from "@/lib/session/build";
 import { labelSpans } from "@/lib/session/label";
