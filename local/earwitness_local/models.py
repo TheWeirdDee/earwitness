@@ -30,7 +30,10 @@ def whisper_folder() -> Path:
         from huggingface_hub import snapshot_download
 
         print("  Downloading Whisper small.en, 464 MB, once")
-        snapshot_download(WHISPER, revision=WHISPER_REVISION, local_dir=folder)
+        try:
+            snapshot_download(WHISPER, revision=WHISPER_REVISION, local_dir=folder)
+        except OSError as error:
+            raise SystemExit("The download stopped. Check your connection, then run the command again to carry on.") from error
         (folder / "ready").touch()
     return folder
 
@@ -62,9 +65,10 @@ def _sha256(path: Path) -> str:
 
 
 def _download(url: str, to: Path, wait: float = 2) -> None:
-    """Carries on from where a dropped connection left it."""
+    """Carries on from where a dropped connection left it, for as long as each try brings something new."""
     part = to.with_suffix(".part")
-    for attempt in range(20):
+    most = idle = 0
+    while True:
         have = part.stat().st_size if part.exists() else 0
         try:
             request = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
@@ -81,6 +85,10 @@ def _download(url: str, to: Path, wait: float = 2) -> None:
                 # Nothing is left to send: everything arrived before an earlier run was stopped.
                 part.replace(to)
                 return
-            if attempt == 19:
-                raise SystemExit(f"The download stopped: {error}. Run the command again to carry on.") from error
-            time.sleep(min(attempt, 5) * wait)
+            now = max(have, part.stat().st_size if part.exists() else 0)
+            most, idle = (now, 0) if now > most else (most, idle + 1)
+            # A missing file stays missing. With no connection at all, three tries are enough to say so.
+            if idle == 3 or (isinstance(error, urllib.error.HTTPError) and error.code in (401, 403, 404, 410)):
+                raise SystemExit(f"The download stopped: {error}. Check your connection, then run the command again to carry on.") from error
+            print("  The connection dropped. Trying again.")
+            time.sleep((idle + 1) * wait)

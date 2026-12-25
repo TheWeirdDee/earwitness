@@ -101,6 +101,19 @@ def test_a_dropped_download_carries_on_where_it_stopped(tmp_path, flaky):
     assert asked == [None, "bytes=5000-"]
 
 
+def test_a_download_with_no_connection_says_so_after_three_tries(tmp_path, monkeypatch):
+    tries = []
+
+    def nothing(*_, **__):
+        tries.append(1)
+        raise OSError("no network")
+
+    monkeypatch.setattr("urllib.request.urlopen", nothing)
+    with pytest.raises(SystemExit, match="no network"):
+        _download("https://nowhere.invalid/model", tmp_path / "model.bz2", wait=0)
+    assert len(tries) == 3
+
+
 def test_a_download_that_had_already_arrived_is_used(tmp_path, flaky):
     url, body, _ = flaky
     (tmp_path / "model.part").write_bytes(body)
