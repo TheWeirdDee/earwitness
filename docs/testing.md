@@ -7,10 +7,10 @@ Last run on 25 December 2026. Every number here can be produced again with the c
 | What | Command | Result |
 |---|---|---|
 | Types and lint, strict | `pnpm typecheck`, `pnpm lint` | Clean |
-| Comparing, joining parts, silence, saving, limits, exports, the server steps | `pnpm test` | 196 passed |
-| The same comparing rules in Python, and the offline command | `cd local && uv run pytest -q` | 44 passed |
+| Comparing, joining parts, silence, saving, limits, exports, the server steps, and the browser's side of an upload | `pnpm test` | 234 passed |
+| The same comparing rules in Python, and the offline command | `cd local && uv run pytest -q` | 53 passed |
 | Production build | `pnpm build` | Passed |
-| A real Chrome against the production build | `pnpm test:browser` | 24 passed, 4 skipped |
+| A real Chrome against the production build | `pnpm test:browser` | 30 passed, 4 skipped |
 
 The four skipped are tests that only make sense on the other screen size, such as the phone menu on a laptop. GitHub runs all of this on every push.
 
@@ -30,11 +30,19 @@ They run at 1366 × 768 and at 390 × 844 with touch.
 - Sound that played is counted. Sound that didn't is not.
 - The example with 648 flags opens, and searching for 40:00 lands there, even when the typeface arrives late.
 - Word, text and caption files download with the right content.
-- Local mode refuses a recording that isn't the one its file was made from.
+- Local mode refuses a file it didn't make, asks again for one that changed, and keeps every decision through playing, saving a copy and exporting.
+- The export page says whether a session is still being transcribed, couldn't be reached or is gone.
 - Nothing is sent before a file is chosen and permission is given.
 
-## Faults these tests found
+## Faults found and fixed
 
+Each now has a test.
+
+- A fault in the storage could be taken for a full day, and a full disk for a file that isn't audio. Both deleted the upload. Now only a file that really can't be used is deleted.
+- A word over silence, timed to run on past the next one, could drop out of the transcript without a flag. Four hundred random transcripts now check that no word is ever lost.
+- "Filled" and "filed", or "poured" and "pored", could be called possibly minor. "ER" was taken for a hesitation.
+- If a session was deleted while it was being transcribed, the page could go back to showing progress.
+- A dropped download of the offline models counted as finished, and running the command twice wrote over the first result.
 - The last captions could run past the end of the recording. They now stop with it.
 - Two servers preparing the same upload at once could leave the session unusable. The second one now leaves the first one's work alone.
 - On a slow connection, the opening scroll could pull a reader back after a search. It now stops as soon as the reader does anything.

@@ -115,7 +115,7 @@ If either speech model fails, the run stops and says which one. You never get a 
 | [`components/review`](components/review) | The review screen |
 | [`local`](local) | The offline command, in Python |
 | [`components/landing`](components/landing), [`scripts/pictures.py`](scripts/pictures.py) | The home page. Its pictures are spectrograms of the example recordings |
-| [`tests`](tests), [`local/tests`](local/tests), [`e2e`](e2e) | 196 unit and server tests, 44 for the offline command, 24 in a real browser. [The full report](docs/testing.md) |
+| [`tests`](tests), [`local/tests`](local/tests), [`e2e`](e2e) | 234 unit and server tests, 53 for the offline command, 30 in a real browser. [The full report](docs/testing.md) |
 
 | Address | Does | Who may call it |
 |---|---|---|
