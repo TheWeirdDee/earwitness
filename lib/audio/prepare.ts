@@ -1,24 +1,7 @@
 import { spawn } from "node:child_process";
-import { open, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import ffmpegPath from "ffmpeg-static";
-
-export const RATE = 16000;
-export const PART_SECONDS = 300;
-export const OVERLAP_SECONDS = 10;
-export const MAX_SECONDS = 90 * 60;
-const BYTES_PER_SECOND = RATE * 2;
-
-export interface Part { index: number; start: number; seconds: number }
-
-/** Parts of 300 seconds plus 10 of overlap. A tail shorter than the overlap is already covered. */
-export function planParts(totalSeconds: number): Part[] {
-  const parts: Part[] = [];
-  for (let start = 0; start < totalSeconds; start += PART_SECONDS) {
-    if (parts.length > 0 && totalSeconds - start <= OVERLAP_SECONDS) break;
-    parts.push({ index: parts.length, start, seconds: Math.min(PART_SECONDS + OVERLAP_SECONDS, totalSeconds - start) });
-  }
-  return parts;
-}
+import { BYTES_PER_SECOND, MAX_SECONDS, RATE } from "./plan";
 
 export function wavHeader(dataBytes: number): Buffer {
   const h = Buffer.alloc(44);
@@ -61,19 +44,10 @@ export async function pcmSeconds(pcm: string): Promise<number> {
   return (await stat(pcm)).size / BYTES_PER_SECOND;
 }
 
-export async function readPart(pcm: string, part: Part): Promise<Buffer> {
-  const bytes = Math.floor(part.seconds * RATE) * 2;
-  const body = Buffer.alloc(bytes);
-  const file = await open(pcm, "r");
-  try {
-    let done = 0;
-    while (done < bytes) {
-      const { bytesRead } = await file.read(body, done, bytes - done, part.start * BYTES_PER_SECOND + done);
-      if (bytesRead === 0) break;
-      done += bytesRead;
-    }
-    return Buffer.concat([wavHeader(done), body.subarray(0, done)]);
-  } finally {
-    await file.close();
-  }
+/** Wraps raw PCM as a WAV file the recognisers accept. */
+export function asWav(pcm: Uint8Array): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(44 + pcm.byteLength);
+  out.set(wavHeader(pcm.byteLength));
+  out.set(pcm, 44);
+  return out;
 }
