@@ -142,6 +142,19 @@ export function Signature({ className = "" }: { className?: string }) {
   );
 }
 
+/** The link to a session is its key, so here is a key cut from sound. */
+export function KeyOfSound({ className = "" }: { className?: string }) {
+  const teeth = [26, 44, 18, 58, 34, 70, 48, 24, 62, 38, 54, 20];
+  return (
+    <svg viewBox="0 0 560 250" aria-hidden className={className}>
+      <path d="M196 118H536" {...pen} strokeWidth={15} className="stroke-ink" />
+      <path d="M194 120C194 172 154 206 108 204C58 202 24 166 26 116C28 66 66 34 114 36C160 38 194 70 194 120Z" {...pen} strokeWidth={15} pathLength={1} className="draw stroke-correction" />
+      <path d="M134 118C134 134 122 144 108 143C94 142 86 132 86 118C87 104 98 95 111 96C125 97 134 106 134 118Z" {...pen} strokeWidth={6} className="stroke-correction" />
+      <g {...pen} strokeWidth={13} className="stroke-ink">{teeth.map((t, i) => <path key={i} d={`M${262 + i * 24} 122V${122 + t}`} />)}</g>
+    </svg>
+  );
+}
+
 /** The tape with a piece missing, for pages that aren't there. */
 export function Gap({ className = "" }: { className?: string }) {
   return (

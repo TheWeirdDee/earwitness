@@ -7,6 +7,8 @@ import { decodePeaks, type Loaded } from "@/lib/client/sessions";
 import { spoken } from "@/lib/format";
 import { sessionSchema } from "@/lib/server/schema";
 import type { Session, Span } from "@/lib/types";
+import { Unplugged } from "../art/Art";
+import { Page } from "../docs/Prose";
 import { baseName, ExportPanel, saveFile } from "../export/ExportPanel";
 import { Review } from "../review/Review";
 import { Bar } from "../site/Bar";
@@ -32,7 +34,7 @@ export const sameLength = (heard: number, expected: number) => Math.abs(heard - 
 
 function Picker({ label, accept, icon: Glyph, file, onPick }: { label: string; accept: string; icon: Icon; file: File | undefined; onPick(file: File): void }) {
   return (
-    <label className={`flex min-h-20 items-center gap-4 rounded-2xl border bg-sheet px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-editor hover:border-ink/60 ${file ? "border-editor" : "border-ink/20"}`}>
+    <label className={`flex min-h-20 items-center gap-4 rounded-2xl border bg-paper px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-editor hover:border-ink/60 ${file ? "border-editor" : "border-ink/20"}`}>
       <Glyph size={28} weight="light" aria-hidden className="shrink-0" />
       <span className="min-w-0 flex-1"><span className="block font-medium">{label}</span><span className="block truncate text-[0.9rem] text-pencil">{file?.name ?? local.choose}</span></span>
       <input type="file" accept={accept} className="sr-only" onChange={(e) => {
@@ -106,10 +108,9 @@ export function LocalScreen() {
     );
   }
   return (
-    <div className="wide py-14 sm:py-20">
-      <h1 className="claim text-[clamp(2.5rem,6vw,4.5rem)]">{local.title}</h1>
-      <p className="mt-5 max-w-[52ch] text-lg text-pencil sm:text-xl">{local.lead}</p>
-      <div className="mt-14 grid gap-x-20 gap-y-14 lg:grid-cols-2">
+    <Page title={local.title} lead={local.lead} art={<Unplugged className="mx-auto w-full max-w-2xl" />}>
+      <div className="bg-sheet">
+      <div className="wide grid gap-x-16 gap-y-12 py-10 lg:grid-cols-2 lg:py-12">
         <section aria-labelledby="make" className="min-w-0">
           <h2 id="make" className="text-2xl font-medium tracking-[-0.02em]">{local.makeTitle}</h2>
           <ol className="mt-5 space-y-3">
@@ -132,6 +133,7 @@ export function LocalScreen() {
           <button type="button" disabled={!json || !audio || busy} onClick={() => void open()} className={`${solid} mt-5 min-h-12 px-6`}>{busy ? local.opening : local.open}</button>
         </section>
       </div>
-    </div>
+      </div>
+    </Page>
   );
 }

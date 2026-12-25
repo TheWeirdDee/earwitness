@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { EmptyMic, Tally } from "@/components/art/Art";
+import { Across, link, Page, panel, Part, terminal } from "@/components/docs/Prose";
 import { Figures } from "@/components/evidence/Figures";
-import { cell, link, Page, Part, Table } from "@/components/docs/Prose";
 import { evidence as copy, landing } from "@/content/copy";
 import type { Evidence } from "@/lib/evidence";
 import { clock, spoken } from "@/lib/format";
@@ -8,122 +9,150 @@ import { readEvidence } from "@/lib/landing";
 
 export const metadata: Metadata = { title: copy.title };
 
-const rate = (r: { errors: number; words: number }) => ((100 * r.errors) / r.words).toFixed(1);
+const rate = (r: { errors: number; words: number }) => (100 * r.errors) / r.words;
 
-/** One bar, two parts, both named on the bar itself. */
-function Split({ name, share, first, second, red }: { name: string; share: number; first: string; second: string; red: "first" | "second" }) {
-  const whole = Math.round(share * 100), tone = (part: "first" | "second") => (red === part ? "bg-correction" : "bg-ink");
+function Rates({ accented: { a, b, settled }, models }: Pick<Evidence, "accented" | "models">) {
+  const c = copy.rates, rows = [[c.a(models.a), rate(a), "bg-ink"], [c.b(models.b), rate(b), "bg-ink"], [c.settled, rate(settled), "bg-editor"]] as const;
+  const most = Math.max(...rows.map(([, value]) => value));
   return (
-    <div>
-      <p className="mb-2 text-lg">{name}</p>
-      <div className="flex h-9 gap-0.5" aria-hidden>
-        <div className={tone("first")} style={{ width: `${share * 100}%` }} />
-        <div className={`flex-1 ${tone("second")}`} />
+    <dl className="space-y-5">
+      {rows.map(([name, value, tone]) => (
+        <div key={name} className="grid grid-cols-[1fr_auto] items-end gap-x-6 gap-y-2">
+          <dt className="text-lg leading-snug">{name}</dt><dd className="text-[2.4rem] leading-none font-medium tracking-[-0.04em] tabular-nums">{value.toFixed(1)}</dd>
+          <dd aria-hidden className="col-span-2 h-4 overflow-hidden rounded-full bg-ink/8"><span className={`block h-full rounded-full ${tone}`} style={{ width: `${(100 * value) / most}%` }} /></dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Three tests that answer three different questions, so they never share a number. */
+function Silence({ silence: { real, constructed: c, quiet: q } }: Pick<Evidence, "silence">) {
+  const s = copy.silence, words = c.wordsA + c.wordsB, big = "text-[2.6rem] leading-none font-medium tracking-[-0.04em]";
+  return (
+    <div className="grid gap-3.5 lg:grid-cols-2">
+      <div className={`${panel} lg:col-span-2`}>
+        <h3><span className={`${big} text-correction`}>{s.real.value(real.invented.length)}</span> <span className="ml-2 text-xl font-medium">{s.real.name}</span></h3>
+        <p className="mt-3 max-w-[72ch] text-pencil">{s.real.line(Math.round(real.minutes), real.stretches, spoken(real.silentSeconds))}</p>
+        <ul className="mt-5 grid gap-x-10 border-t border-ink/12 sm:grid-cols-2">
+          {real.invented.map((v) => (
+            <li key={v.at} className="flex items-baseline justify-between gap-4 border-b border-ink/12 py-2.5"><s className="font-serif text-xl text-correction decoration-[1.5px]">{v.text}</s><span className="shrink-0 font-mono text-xs text-pencil">{s.at(clock(v.at), v.level)}</span></li>
+          ))}
+        </ul>
       </div>
-      <p className="mt-2 flex justify-between text-sm"><span>{whole}% {first}</span><span>{100 - whole}% {second}</span></p>
+      <div className={panel}>
+        <h3><span className={`block ${big}`}>{s.constructed.value(words)}</span><span className="mt-2 block text-xl font-medium">{s.constructed.name}</span></h3>
+        <p className="mt-2 text-pencil">{words === 0 ? s.constructed.line(c.recordings, Math.round(c.silentSeconds)) : s.constructed.some(c.recordings, Math.round(c.silentSeconds), c.wordsFlagged, words)}</p>
+      </div>
+      <div className={panel}>
+        <h3><span className={`block ${big}`}>{s.quiet.value(q.falseAlarms, q.words)}</span><span className="mt-2 block text-xl font-medium">{s.quiet.name}</span></h3>
+        <p className="mt-2 text-pencil">{s.quiet.line(q.recordings, q.quieterBy)}</p>
+      </div>
     </div>
   );
 }
 
-function Silence({ silence, models }: Pick<Evidence, "silence" | "models">) {
-  const { real, constructed: c, quiet: q } = silence, s = copy.silence;
-  const short = (by: "a" | "b" | "both") => (by === "both" ? `${models.a}, ${models.b}` : models[by]);
+/** Where the seconds went, drawn to scale. */
+function Timed({ runs: { long } }: Pick<Evidence, "runs">) {
+  const names = copy.runs.stages, ends = long.stages.map((s) => Number.parseInt(s.at, 10)), total = ends.at(-1) ?? 1;
+  const nameOf = (name: string) => (name.startsWith("listened") ? names.listened : name in names ? names[name as keyof typeof names] : name);
+  const tones = ["bg-ink/25", "bg-ink/45", "bg-ink", "bg-correction"];
   return (
-    <>
-      <p className="max-w-[60ch] text-xl leading-snug">{s.real(Math.round(real.minutes), real.stretches, spoken(real.silentSeconds))}</p>
-      <p className="mt-4 text-lg">{real.invented.length > 0 ? s.found : s.foundNone}</p>
-      <ul className="mt-3 border-t border-ink/20">
-        {real.invented.map((v) => (
-          <li key={v.at} className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-ink/15 py-3">
-            <s className="font-serif text-2xl text-correction decoration-[1.5px]">{v.text}</s>
-            <span className="text-sm text-pencil">{s.at(clock(v.at), v.level, short(v.by))}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-8 max-w-[60ch] text-lg">{s.constructed(c.recordings, Math.round(c.silentSeconds), c.wordsA, c.wordsB)}{c.wordsA + c.wordsB > 0 && ` ${s.flagged(c.wordsFlagged, c.wordsA + c.wordsB)}`}</p>
-      <p className="mt-4 max-w-[60ch] text-lg">{s.quiet(q.recordings, q.quieterBy, q.words, q.falseAlarms)}</p>
-    </>
+    <figure>
+      <div aria-hidden className="flex h-14 gap-1">
+        {long.stages.map((s, i) => <span key={s.name} className={`first:rounded-l-xl last:rounded-r-xl ${tones[i] ?? "bg-ink"}`} style={{ flexGrow: (ends[i] ?? 0) - (ends[i - 1] ?? 0), flexBasis: 0 }} />)}
+      </div>
+      <figcaption>
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {long.stages.map((s, i) => (
+            <div key={s.name}><dt className="flex items-center gap-2 text-pencil"><span aria-hidden className={`size-3 shrink-0 rounded-full ${tones[i] ?? "bg-ink"}`} />{nameOf(s.name)}</dt><dd className="mt-1 text-2xl font-medium tracking-[-0.02em] tabular-nums">{spoken((ends[i] ?? 0) - (ends[i - 1] ?? 0))}</dd></div>
+          ))}
+        </dl>
+      </figcaption>
+      <p className="sr-only">{spoken(total)}</p>
+    </figure>
   );
 }
 
 export default function EvidencePage() {
-  const results = readEvidence(), { accented, models, silence, runs } = results;
-  const number = `${cell} text-right tabular-nums`, h = copy.speakers.head, m = copy.misses.head, stages = copy.runs.stages;
-  const stage = (name: string) => (name.startsWith("listened") ? stages.listened : name in stages ? stages[name as keyof typeof stages] : name);
+  const results = readEvidence(), { accented, models, silence, runs } = results, missed = accented.errors - accented.caught;
+  const worst = Math.max(...accented.perSpeaker.map((s) => s.errors)), last = Number.parseInt(runs.long.stages.at(-1)?.at ?? "0", 10);
   return (
-    <Page title={landing.evidence.claim} lead={copy.lead(accented.clips, accented.speakers, (accented.seconds / 60).toFixed(0))}>
+    <Page
+      title={landing.evidence.claim} lead={copy.lead(accented.clips, accented.speakers, (accented.seconds / 60).toFixed(0))}
+      art={(
+        <figure>
+          <Tally caught={accented.caught} missed={missed} label={landing.evidence.tally(accented.caught, missed)} className="max-h-[52svh] w-full" />
+          <figcaption className="mt-5 flex flex-wrap gap-x-7 gap-y-1 text-[0.95rem] text-pencil"><span>{copy.tally}</span><span className="text-ink">{landing.evidence.caught(accented.caught)}</span><span className="text-correction">{landing.evidence.missed(missed)}</span></figcaption>
+        </figure>
+      )}
+    >
       <Figures accented={accented} />
-      <div className="mt-10 mb-14 grid gap-8 sm:mb-20 lg:grid-cols-2 lg:gap-12">
-        <Split name={copy.bars.errors} share={accented.caught / accented.errors} first={copy.bars.caught} second={copy.bars.missed} red="second" />
-        <Split name={copy.bars.audio} share={accented.flaggedSeconds / accented.seconds} first={copy.bars.flagged} second={copy.bars.skipped} red="first" />
-      </div>
 
-      <Part title={copy.rates.title}>
-        <p className="max-w-[60ch] text-lg text-pencil">{copy.rates.line}</p>
-        <dl className="mt-5 max-w-3xl border-t border-ink/20">
-          {[[copy.rates.a(models.a), rate(accented.a)], [copy.rates.b(models.b), rate(accented.b)], [copy.rates.settled, rate(accented.settled)]].map(([name, value]) => (
-            <div key={name} className="flex items-baseline justify-between gap-6 border-b border-ink/15 py-3"><dt className="text-xl leading-snug">{name}</dt><dd className="text-4xl tracking-tight">{value}</dd></div>
-          ))}
-        </dl>
-      </Part>
+      <section aria-label={copy.rates.title} className="border-b border-ink/12">
+        <div className="wide grid gap-x-14 gap-y-10 py-11 lg:grid-cols-2 lg:py-14">
+          <div>
+            <h2 className="claim text-[clamp(1.9rem,2.9vw,3rem)]">{copy.rates.title}</h2>
+            <p className="mt-3 mb-7 text-pencil">{copy.rates.line}</p>
+            <Rates accented={accented} models={models} />
+            <p className="mt-6 text-[0.95rem] text-pencil">{copy.rates.ideal}</p>
+          </div>
+          <div>
+            <h2 className="claim text-[clamp(1.9rem,2.9vw,3rem)]">{copy.method.title}</h2>
+            <ol className="mt-5">{copy.method.lines.map((l, i) => <li key={l} className="grid grid-cols-[2rem_1fr] border-t border-ink/12 py-3 leading-relaxed"><span className="font-mono text-sm leading-[1.9] text-correction">{i + 1}</span>{l}</li>)}</ol>
+          </div>
+        </div>
+      </section>
 
-      <Part title={copy.method.title}>
-        <ol className="max-w-[62ch] space-y-3 text-lg">{copy.method.lines.map((l) => <li key={l}>{l}</li>)}</ol>
-      </Part>
-
-      <Part title={copy.misses.title(accented.misses.length)}>
-        <p className="mb-5 max-w-[60ch] text-lg text-pencil">{copy.misses.line}</p>
-        <Table head={[m.reference, m.a, m.b, m.clip, m.at]} className="min-w-[38rem]">
+      <Across title={copy.misses.title(accented.misses.length)} line={copy.misses.line} tone="sheet" aside={(
+        <p className="font-serif text-[2rem] leading-none">{copy.misses.spoken} <span aria-hidden className="font-sans text-pencil">→</span> <span className="text-correction">{copy.misses.draft}</span></p>
+      )}>
+        <ul className="grid grid-cols-2 gap-x-7 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {accented.misses.map((x, i) => (
-            <tr key={i}>
-              <td className={`${cell} font-serif text-xl`}>{x.reference || <span className="font-sans text-sm text-pencil">{copy.misses.none}</span>}</td>
-              <td className={`${cell} font-serif text-xl text-correction`}>{x.a || <span className="font-sans text-sm">{copy.misses.none}</span>}</td>
-              <td className={`${cell} font-serif text-xl`}>{x.b || <span className="font-sans text-sm text-pencil">{copy.misses.none}</span>}</td>
-              <td className={`${cell} font-mono text-xs text-pencil`}>{x.clip}</td>
-              <td className={number}>{x.at.toFixed(1)} s</td>
-            </tr>
+            <li key={i} className="border-t border-ink/12 py-2.5" title={copy.misses.where(x.clip, x.at.toFixed(1))}>
+              <p className="font-serif text-[1.3rem] leading-snug"><span className="sr-only">{copy.misses.spoken}: </span>{x.reference || <span className="font-sans text-base text-pencil">{copy.misses.none}</span>} <span aria-hidden className="font-sans text-pencil">→</span> <span className="sr-only">{copy.misses.draft}: </span><span className="text-correction">{x.a || <span className="font-sans text-base">{copy.misses.none}</span>}</span></p>
+              <p className="truncate text-[0.82rem] text-pencil">{copy.misses.second(x.b || copy.misses.none)}</p>
+            </li>
           ))}
-        </Table>
-      </Part>
+        </ul>
+      </Across>
 
-      <Part title={copy.silence.title}><Silence silence={silence} models={models} /></Part>
+      <Part title={copy.silence.title} line={copy.silence.line} aside={<EmptyMic className="mt-7 w-full max-w-sm" />}><Silence silence={silence} /></Part>
 
-      <Part title={copy.sorter.title}>
-        <p className="max-w-[60ch] text-lg">{copy.sorter.line(accented.trivial, accented.disputes, accented.trivialHidingErrors)}</p>
-      </Part>
+      <Across title={copy.runs.title} line={copy.runs.line(Math.round(runs.long.minutes), spoken(last))} tone="sheet">
+        <Timed runs={runs} />
+        <div className="mt-9 grid gap-3.5 lg:grid-cols-2">
+          <div className="rounded-[1.25rem] border border-ink/12 bg-paper p-6 sm:p-7">
+            <h3 className="text-xl font-medium">{copy.sorter.title}</h3>
+            <p className="mt-3 text-[2.6rem] leading-none font-medium tracking-[-0.04em] text-correction">{copy.sorter.value(accented.trivialHidingErrors, accented.trivial)}</p>
+            <p className="mt-3 text-pencil">{copy.sorter.line(accented.trivial, accented.disputes, accented.trivialHidingErrors)}</p>
+          </div>
+          <div className="flex flex-col justify-between rounded-[1.25rem] border border-ink/12 bg-paper p-6 sm:p-7">
+            <div><h3 className="text-xl font-medium">{copy.runs.refusalTitle}</h3><p className="mt-3 text-pencil">{copy.runs.refusal}</p></div>
+            <pre className={`mt-5 ${terminal}`}>{runs.refusal.answer}</pre>
+          </div>
+        </div>
+      </Across>
 
-      <Part title={copy.runs.title}>
-        <p className="max-w-[60ch] text-lg">{copy.runs.line(Math.round(runs.long.minutes))}</p>
-        <ol className="mt-4 max-w-xl border-t border-ink/20">
-          {runs.long.stages.map((s) => (
-            <li key={s.name} className="flex justify-between gap-6 border-b border-ink/15 py-2.5 text-lg"><span>{stage(s.name)}</span><span className="tabular-nums">{s.at}</span></li>
-          ))}
-        </ol>
-        <h3 className="mt-10 text-xl font-medium">{copy.runs.refusalTitle}</h3>
-        <p className="mt-2 max-w-[60ch] text-lg">{copy.runs.refusal}</p>
-        <pre className="mt-3 overflow-x-auto bg-ink p-4 font-mono text-sm text-paper">{runs.refusal.answer}</pre>
-      </Part>
-
-      <Part title={copy.speakers.title}>
-        <Table head={[h.speaker, h.length, h.flagged, h.words, h.errors, h.caught, h.missed]} className="min-w-[36rem] [&_th:not(:first-child)]:text-right">
+      <Across title={copy.speakers.title} line={copy.speakers.line}>
+        <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {accented.perSpeaker.map((s) => (
-            <tr key={s.speaker}>
-              <td className={`${cell} font-mono text-sm`}>{s.speaker}</td>
-              <td className={number}>{spoken(s.seconds)}</td><td className={number}>{spoken(s.flaggedSeconds)}</td><td className={number}>{s.words}</td>
-              <td className={number}>{s.errors}</td><td className={number}>{s.caught}</td><td className={`${number} ${s.errors > s.caught ? "text-correction" : ""}`}>{s.errors - s.caught}</td>
-            </tr>
+            <li key={s.speaker} title={copy.speakers.detail(s.words, spoken(s.seconds), spoken(s.flaggedSeconds))}>
+              <p className="flex items-baseline justify-between gap-3 text-[0.9rem]"><span className="font-mono text-[0.8rem]">{s.speaker}</span><span className="text-pencil tabular-nums">{s.errors === 0 ? copy.speakers.none : copy.speakers.row(s.caught, s.errors)}</span></p>
+              <div aria-hidden className="mt-1.5 flex h-3 gap-0.5"><span className={`rounded-l-full bg-ink ${s.errors === s.caught ? "rounded-r-full" : ""}`} style={{ width: `${(100 * s.caught) / worst}%` }} /><span className={`rounded-r-full bg-correction ${s.caught === 0 ? "rounded-l-full" : ""}`} style={{ width: `${(100 * (s.errors - s.caught)) / worst}%` }} /><span className="min-w-1 flex-1 rounded-full bg-ink/8" /></div>
+            </li>
           ))}
-          <tr className="font-medium">
-            <td className={cell}>{copy.speakers.total}</td><td className={number}>{spoken(accented.seconds)}</td><td className={number}>{spoken(accented.flaggedSeconds)}</td><td className={number}>{accented.a.words}</td>
-            <td className={number}>{accented.errors}</td><td className={number}>{accented.caught}</td><td className={`${number} text-correction`}>{accented.errors - accented.caught}</td>
-          </tr>
-        </Table>
-      </Part>
+        </ul>
+      </Across>
 
-      <Part title={copy.source.title}>
-        <p className="max-w-[60ch] text-lg">{copy.source.data} <a className={link} href={copy.source.dataLink}>{copy.source.dataLink}</a></p>
-        <p className="mt-4 max-w-[60ch] text-lg">{copy.source.run(results.date.slice(0, 10), results.commit.slice(0, 7))} <code className="font-mono text-[0.85em]">{copy.source.command}</code> {copy.source.repeat}</p>
-        <p className="mt-4 text-lg"><a className={link} href="/evidence/results.json">{copy.source.file}</a></p>
+      <Part title={copy.source.title} tone="sheet">
+        <div className="grid gap-x-12 gap-y-6 text-lg leading-relaxed lg:grid-cols-2">
+          <p>{copy.source.data} <a className={link} href={copy.source.dataLink}>{copy.source.dataLink}</a></p>
+          <div>
+            <p>{copy.source.run(results.date.slice(0, 10), results.commit.slice(0, 7))} <code className="font-mono text-[0.85em]">{copy.source.command}</code> {copy.source.repeat}</p>
+            <p className="mt-3"><a className={link} href="/evidence/results.json">{copy.source.file}</a></p>
+          </div>
+        </div>
       </Part>
     </Page>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, FileAudio, Microphone, UploadSimple } from "@phosphor-icons/react";
+import { ArrowRight, FileAudio, Microphone } from "@phosphor-icons/react";
 import { upload as send } from "@vercel/blob/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import { MAX_BYTES, UPLOAD_TYPES, type Keep } from "@/lib/api";
 import { MAX_SECONDS } from "@/lib/audio/plan";
 import { nameFile, newSessionId } from "@/lib/client/sessions";
 import { clock, spoken } from "@/lib/format";
+import { Listeners } from "../art/Art";
 import { saveFile } from "../export/ExportPanel";
 import { outline, solid } from "../site/styles";
 import { lengthOf } from "./length";
@@ -96,10 +97,10 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
 
   const micProblem = { denied: upload.micDenied, unsupported: upload.noMic, broken: upload.noDevice, idle: null, asking: null, recording: null }[recorder.state];
   return (
-    <div className="wide pt-12 pb-24 sm:pt-16">
-      <h1 className="claim text-[clamp(2.5rem,6vw,4.5rem)]">{upload.title}</h1>
-      <div className="mt-10 grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <section aria-labelledby="yours">
+    <div className="wide py-9 sm:py-10">
+      <h1 className="claim text-[clamp(2.5rem,5vw,4.75rem)]">{upload.title}</h1>
+      <div className="mt-7 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section aria-labelledby="yours" className="flex flex-col">
           <h2 id="yours" className="sr-only">{upload.yoursTitle}</h2>
           {sending && chosen ? (
             <div className={`${card} border-ink/20`}>
@@ -177,10 +178,10 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
                 const file = e.dataTransfer.files[0];
                 if (file) void pick(file);
               }}
-              className={`grid min-h-80 place-content-center justify-items-center rounded-3xl border border-dashed px-6 py-12 text-center transition-colors ${over ? "border-editor bg-editor/8" : "border-ink/35 bg-sheet"}`}
+              className={`grid min-h-80 flex-1 place-content-center justify-items-center rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-colors ${over ? "border-editor bg-editor/8" : "border-ink/35 bg-sheet"}`}
             >
-              <UploadSimple size={34} weight="light" aria-hidden />
-              <p className="mt-3 text-[1.65rem] leading-tight font-medium tracking-[-0.02em] text-balance" role="status">{reading ? upload.reading : upload.drop}</p>
+              <Listeners className="w-full max-w-md" />
+              <p className="mt-6 text-[1.65rem] leading-tight font-medium tracking-[-0.02em] text-balance" role="status">{reading ? upload.reading : upload.drop}</p>
               <p className="mt-2 max-w-[42ch] text-pencil text-balance">{upload.formats}</p>
               <div className="mt-7 flex flex-wrap justify-center gap-2.5">
                 <label className={`${solid} min-h-12 px-6 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-editor`}>
@@ -211,7 +212,7 @@ export function UploadScreen({ examples }: { examples: Example[] }) {
           <ul className="mt-5 space-y-3">
             {examples.map((x) => (
               <li key={x.id}>
-                <Link href={`/s/${x.id}`} className="group block rounded-2xl border border-ink/15 bg-sheet p-5 transition-colors hover:border-ink/60">
+                <Link href={`/s/${x.id}`} className="group block rounded-2xl border border-ink/15 bg-sheet px-5 py-4 transition-colors hover:border-ink/60">
                   <span className="flex items-center justify-between gap-4 text-lg leading-snug font-medium">{x.title}<ArrowRight size={20} aria-hidden className="shrink-0 transition-transform group-hover:translate-x-1" /></span>
                   <svg viewBox="0 0 400 36" preserveAspectRatio="none" aria-hidden className="my-3 h-8 w-full text-ink/70"><path d={x.wave} stroke="currentColor" strokeWidth={1.6} vectorEffect="non-scaling-stroke" /></svg>
                   <span className="block text-[0.95rem] text-pencil">{x.line} {x.facts}</span>
