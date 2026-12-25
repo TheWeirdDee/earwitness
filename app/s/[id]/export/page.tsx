@@ -1,9 +1,9 @@
+import type { Metadata } from "next";
+import { ExportScreen } from "@/components/export/ExportScreen";
 import { exporting } from "@/content/copy";
 
-export default function Page() {
-  return (
-    <main className="p-8">
-      <h1 className="text-4xl">{exporting.title}</h1>
-    </main>
-  );
+export const metadata: Metadata = { title: exporting.title, robots: { index: false }, referrer: "no-referrer" };
+
+export default async function Page({ params }: PageProps<"/s/[id]/export">) {
+  return <ExportScreen id={(await params).id} />;
 }
