@@ -17,7 +17,8 @@
     "gate": "tsx --env-file=.env.local scripts/gate/recognisers.ts",
     "session": "tsx scripts/demo/run.ts",
     "demo": "tsx --env-file=.env.local scripts/demo/publish.ts",
-    "evidence": "tsx --env-file=.env.local scripts/evidence/run.ts"
+    "evidence": "tsx --env-file=.env.local scripts/evidence/run.ts",
+    "fixtures": "tsx scripts/fixtures.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
